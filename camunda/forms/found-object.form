@@ -1,0 +1,33 @@
+{
+  "components": [
+    {
+      "type": "text",
+      "id": "Field_011",
+      "layout": {
+        "row": "Row_011",
+        "columns": null
+      },
+      "text": "# Object found in your classroom\nDuring the cleaning of room **{{roomId}}** the robot found an object that may belong to you or to your students:\n\n*{{objectDescription}}*"
+    },
+    {
+      "type": "checkbox",
+      "id": "Field_012",
+      "layout": {
+        "row": "Row_012",
+        "columns": null
+      },
+      "label": "I will collect the object at the room booking office",
+      "key": "willCollect",
+      "defaultValue": false
+    }
+  ],
+  "type": "default",
+  "id": "found-object-form",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.52.0"
+  },
+  "schemaVersion": 19
+}

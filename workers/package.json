@@ -1,0 +1,25 @@
+{
+  "name": "smart-campus-workers",
+  "version": "1.0.0",
+  "description": "Job workers simulating the booking platform, cleaning robots and building management of the smart campus BPM project",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "deploy": "tsx --env-file=.env src/deploy.ts",
+    "workers": "tsx --env-file=.env src/index.ts",
+    "start-booking": "tsx --env-file=.env src/start-booking.ts",
+    "typecheck": "tsc --noEmit",
+    "scenarios": "SECONDS_PER_SIM_MINUTE=0.5 CHOICE_DEADLINE=PT15S OBJECT_ANSWER_DEADLINE=PT20S tsx --env-file=.env src/scenarios.ts"
+  },
+  "author": "Mattia Brizi, Cristina Di Girolamo",
+  "license": "MIT",
+  "dependencies": {
+    "@camunda8/orchestration-cluster-api": "^10.4.6",
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.20.0",
+    "typescript": "^7.0.2"
+  }
+}

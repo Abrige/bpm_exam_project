@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_CleaningProgram" name="Cleaning program" namespace="http://camunda.org/schema/1.0/dmn" exporter="Camunda Modeler" exporterVersion="5.52.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
+  <decision id="CleaningProgramDecision" name="Select cleaning program">
+    <decisionTable id="DecisionTable_CleaningProgram" hitPolicy="FIRST">
+      <input id="Input_TimeForCleaning" label="Time available for cleaning (min)">
+        <inputExpression id="InputExpression_TimeForCleaning" typeRef="number">
+          <text>availableMinutes - travelMinutes</text>
+        </inputExpression>
+      </input>
+      <output id="Output_Program" label="Cleaning program" name="cleaningProgram" typeRef="string" />
+      <output id="Output_Minutes" label="Cleaning time (min)" name="cleaningMinutes" typeRef="number" />
+      <rule id="Rule_Standard">
+        <description>Enough time for the standard program</description>
+        <inputEntry id="UnaryTests_Standard"><text>&gt;= standardCleaningMinutes</text></inputEntry>
+        <outputEntry id="Output_Standard_Program"><text>"STANDARD"</text></outputEntry>
+        <outputEntry id="Output_Standard_Minutes"><text>standardCleaningMinutes</text></outputEntry>
+      </rule>
+      <rule id="Rule_Short">
+        <description>Consecutive lessons: only the short program fits</description>
+        <inputEntry id="UnaryTests_Short"><text>&gt;= shortCleaningMinutes</text></inputEntry>
+        <outputEntry id="Output_Short_Program"><text>"SHORT"</text></outputEntry>
+        <outputEntry id="Output_Short_Minutes"><text>shortCleaningMinutes</text></outputEntry>
+      </rule>
+      <rule id="Rule_None">
+        <description>Not even the short program fits</description>
+        <inputEntry id="UnaryTests_None"><text>-</text></inputEntry>
+        <outputEntry id="Output_None_Program"><text>"NONE"</text></outputEntry>
+        <outputEntry id="Output_None_Minutes"><text>0</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="DMNDiagram_CleaningProgram">
+      <dmndi:DMNShape id="DMNShape_CleaningProgram" dmnElementRef="CleaningProgramDecision">
+        <dc:Bounds height="80" width="180" x="160" y="100" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

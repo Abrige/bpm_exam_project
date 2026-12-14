@@ -1,0 +1,45 @@
+{
+  "components": [
+    {
+      "type": "text",
+      "id": "Field_009",
+      "layout": {
+        "row": "Row_009",
+        "columns": null
+      },
+      "text": "# Your booking is confirmed\nRoom **{{roomLabel}}**, lesson start {{lessonStart}}.\n\nThis task closes by itself when the room is ready. Complete it only if you want to cancel or change the booking."
+    },
+    {
+      "type": "radio",
+      "id": "Field_010",
+      "layout": {
+        "row": "Row_010",
+        "columns": null
+      },
+      "label": "What do you want to do?",
+      "key": "bookingAction",
+      "values": [
+        {
+          "label": "Cancel the booking",
+          "value": "CANCEL"
+        },
+        {
+          "label": "Modify the booking (a new request will be filled in)",
+          "value": "MODIFY"
+        }
+      ],
+      "validate": {
+        "required": true
+      }
+    }
+  ],
+  "type": "default",
+  "id": "manage-booking-form",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.52.0"
+  },
+  "schemaVersion": 19
+}

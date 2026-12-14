@@ -1,0 +1,36 @@
+{
+  "components": [
+    {
+      "type": "text",
+      "id": "Field_007",
+      "layout": {
+        "row": "Row_007",
+        "columns": null
+      },
+      "text": "# Room not available\nThe room you asked for is not free in that time slot. These rooms in the same site are free: choose one, or withdraw the request. If you do not answer before the deadline the request is withdrawn."
+    },
+    {
+      "type": "select",
+      "id": "Field_008",
+      "layout": {
+        "row": "Row_008",
+        "columns": null
+      },
+      "label": "Alternative room",
+      "key": "chosenRoomId",
+      "valuesKey": "alternativeRooms",
+      "validate": {
+        "required": true
+      }
+    }
+  ],
+  "type": "default",
+  "id": "choose-alternative-form",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.52.0"
+  },
+  "schemaVersion": 19
+}

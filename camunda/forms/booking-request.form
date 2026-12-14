@@ -1,0 +1,146 @@
+{
+  "components": [
+    {
+      "type": "text",
+      "id": "Field_001",
+      "layout": {
+        "row": "Row_001",
+        "columns": null
+      },
+      "text": "# Classroom booking request\nChoose the campus site, the room, the day and the time slot of your lesson."
+    },
+    {
+      "type": "textfield",
+      "id": "Field_002",
+      "layout": {
+        "row": "Row_002",
+        "columns": null
+      },
+      "label": "Lecturer",
+      "key": "lecturerName",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "type": "select",
+      "id": "Field_003",
+      "layout": {
+        "row": "Row_003",
+        "columns": null
+      },
+      "label": "Room",
+      "key": "roomId",
+      "values": [
+        {
+          "label": "Site A (Science) - Building A1 - Room A1-001 - ground floor - 60 seats",
+          "value": "A1-001"
+        },
+        {
+          "label": "Site A (Science) - Building A1 - Room A1-101 - 1st floor - 100 seats",
+          "value": "A1-101"
+        },
+        {
+          "label": "Site A (Science) - Building A1 - Room A1-102 - 1st floor - 40 seats",
+          "value": "A1-102"
+        },
+        {
+          "label": "Site A (Science) - Building A1 - Room A1-201 - 2nd floor - 120 seats",
+          "value": "A1-201"
+        },
+        {
+          "label": "Site A (Science) - Building A2 - Room A2-001 - ground floor - 50 seats",
+          "value": "A2-001"
+        },
+        {
+          "label": "Site A (Science) - Building A2 - Room A2-101 - 1st floor - 70 seats",
+          "value": "A2-101"
+        },
+        {
+          "label": "Site B (Humanities) - Building B1 - Room B1-001 - ground floor - 80 seats",
+          "value": "B1-001"
+        },
+        {
+          "label": "Site B (Humanities) - Building B1 - Room B1-101 - 1st floor - 60 seats",
+          "value": "B1-101"
+        }
+      ],
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "type": "datetime",
+      "id": "Field_004",
+      "layout": {
+        "row": "Row_004",
+        "columns": null
+      },
+      "subtype": "datetime",
+      "dateLabel": "Lesson date",
+      "timeLabel": "Start time",
+      "key": "lessonStart",
+      "timeSerializingFormat": "utc_offset",
+      "timeInterval": 15,
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "type": "select",
+      "id": "Field_005",
+      "layout": {
+        "row": "Row_005",
+        "columns": null
+      },
+      "label": "Duration",
+      "key": "durationMinutes",
+      "defaultValue": 120,
+      "values": [
+        {
+          "label": "60 minutes",
+          "value": 60
+        },
+        {
+          "label": "90 minutes",
+          "value": 90
+        },
+        {
+          "label": "120 minutes",
+          "value": 120
+        },
+        {
+          "label": "180 minutes",
+          "value": 180
+        }
+      ],
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "type": "number",
+      "id": "Field_006",
+      "layout": {
+        "row": "Row_006",
+        "columns": null
+      },
+      "label": "Expected attendees",
+      "key": "attendees",
+      "defaultValue": 30,
+      "validate": {
+        "required": true,
+        "min": 1
+      }
+    }
+  ],
+  "type": "default",
+  "id": "booking-request-form",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.52.0"
+  },
+  "schemaVersion": 19
+}

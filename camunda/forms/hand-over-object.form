@@ -1,0 +1,35 @@
+{
+  "components": [
+    {
+      "type": "text",
+      "id": "Field_013",
+      "layout": {
+        "row": "Row_013",
+        "columns": null
+      },
+      "text": "# Hand over a found object\nObject **{{objectId}}**: {{objectDescription}} (found in room {{roomId}}).\n\nLecturer {{previousLecturer}} will collect it."
+    },
+    {
+      "type": "checkbox",
+      "id": "Field_014",
+      "layout": {
+        "row": "Row_014",
+        "columns": null
+      },
+      "label": "Object handed over",
+      "key": "handedOver",
+      "validate": {
+        "required": true
+      }
+    }
+  ],
+  "type": "default",
+  "id": "hand-over-object-form",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.52.0"
+  },
+  "schemaVersion": 19
+}

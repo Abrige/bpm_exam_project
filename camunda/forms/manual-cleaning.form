@@ -1,0 +1,45 @@
+{
+  "components": [
+    {
+      "type": "text",
+      "id": "Field_017",
+      "layout": {
+        "row": "Row_017",
+        "columns": null
+      },
+      "text": "# Clean the room manually\nNo robot can clean room **{{roomId}}** in time (robot not reachable, not available or failed).\n\nProgram: **{{cleaningProgram}}** - about {{cleaningMinutes}} minutes. The room must be ready by {{readyAt}}."
+    },
+    {
+      "type": "checkbox",
+      "id": "Field_018",
+      "layout": {
+        "row": "Row_018",
+        "columns": null
+      },
+      "label": "Room cleaned",
+      "key": "cleaningDone",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "type": "textarea",
+      "id": "Field_019",
+      "layout": {
+        "row": "Row_019",
+        "columns": null
+      },
+      "label": "Notes",
+      "key": "operatorNotes"
+    }
+  ],
+  "type": "default",
+  "id": "manual-cleaning-form",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.52.0"
+  },
+  "schemaVersion": 19
+}
