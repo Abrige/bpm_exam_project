@@ -1,0 +1,2099 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_SmartCampus" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.52.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
+  <bpmn:collaboration id="Collaboration_SmartCampus">
+    <bpmn:participant id="Participant_Lecturer" name="Lecturer" processRef="Process_Lecturer" />
+    <bpmn:participant id="Participant_RoomBookingOffice" name="Room Booking Office (booking platform)" processRef="Process_RoomBookingOffice" />
+    <bpmn:participant id="Participant_CleaningService" name="Robotic Cleaning Service" processRef="Process_RoboticCleaningService" />
+    <bpmn:participant id="Participant_BuildingManagement" name="Building Management" processRef="Process_BuildingManagement" />
+    <bpmn:messageFlow id="MsgFlow_01" name="booking request" sourceRef="L_submit" targetRef="O_start" />
+    <bpmn:messageFlow id="MsgFlow_02" name="booking rejected" sourceRef="O_sendRejected" targetRef="L_rejected" />
+    <bpmn:messageFlow id="MsgFlow_03" name="alternative rooms" sourceRef="O_sendAlternatives" targetRef="L_alternatives" />
+    <bpmn:messageFlow id="MsgFlow_04" name="room choice" sourceRef="L_sendChoice" targetRef="O_choiceReceived" />
+    <bpmn:messageFlow id="MsgFlow_05" name="alternatives declined" sourceRef="L_sendDecline" targetRef="O_declined" />
+    <bpmn:messageFlow id="MsgFlow_06" name="booking confirmation" sourceRef="O_sendConfirmation" targetRef="L_confirmed" />
+    <bpmn:messageFlow id="MsgFlow_07" name="cancellation" sourceRef="L_sendCancel" targetRef="ES_start" />
+    <bpmn:messageFlow id="MsgFlow_08" name="preparation outcome" sourceRef="O_sendOutcome" targetRef="L_outcome" />
+    <bpmn:messageFlow id="MsgFlow_09" name="route check request" sourceRef="S_sendRouteReq" targetRef="B_routeStart" />
+    <bpmn:messageFlow id="MsgFlow_10" name="route check result" sourceRef="B_sendRoute" targetRef="S_routeResult" />
+    <bpmn:messageFlow id="MsgFlow_11" name="cleaning order" sourceRef="S_sendOrder" targetRef="C_start" />
+    <bpmn:messageFlow id="MsgFlow_12" name="air monitoring request" sourceRef="S_sendAir" targetRef="B_airStart" />
+    <bpmn:messageFlow id="MsgFlow_13" name="cleaning completed" sourceRef="C_sendDone" targetRef="S_cleaningDone" />
+    <bpmn:messageFlow id="MsgFlow_14" name="air treatment result" sourceRef="B_sendAir" targetRef="S_airResult" />
+    <bpmn:messageFlow id="MsgFlow_15" name="cancel preparation" sourceRef="ES_sendCancel" targetRef="CE_start" />
+    <bpmn:messageFlow id="MsgFlow_16" name="cancel preparation" sourceRef="ES_sendCancel" targetRef="BE_start" />
+    <bpmn:messageFlow id="MsgFlow_17" name="found object report" sourceRef="J_report" targetRef="F_start" />
+    <bpmn:messageFlow id="MsgFlow_18" name="found object notification" sourceRef="F_notify" targetRef="LF_start" />
+    <bpmn:messageFlow id="MsgFlow_19" name="collection confirmed" sourceRef="LF_sendConfirm" targetRef="F_collected" />
+  </bpmn:collaboration>
+  <bpmn:message id="Msg_BookingRequest" name="Booking request" />
+  <bpmn:message id="Msg_BookingRejected" name="Booking rejected" />
+  <bpmn:message id="Msg_AlternativeRooms" name="Alternative rooms" />
+  <bpmn:message id="Msg_RoomChoice" name="Room choice" />
+  <bpmn:message id="Msg_AlternativesDeclined" name="Alternatives declined" />
+  <bpmn:message id="Msg_BookingConfirmed" name="Booking confirmed" />
+  <bpmn:message id="Msg_Cancellation" name="Booking cancellation" />
+  <bpmn:message id="Msg_PreparationOutcome" name="Preparation outcome" />
+  <bpmn:message id="Msg_RouteCheckRequest" name="Route check request" />
+  <bpmn:message id="Msg_RouteCheckResult" name="Route check result" />
+  <bpmn:message id="Msg_CleaningOrder" name="Cleaning order" />
+  <bpmn:message id="Msg_AirMonitoringRequest" name="Air monitoring request" />
+  <bpmn:message id="Msg_CleaningCompleted" name="Cleaning completed" />
+  <bpmn:message id="Msg_AirTreatmentResult" name="Air treatment result" />
+  <bpmn:message id="Msg_CancelPreparation" name="Cancel preparation" />
+  <bpmn:message id="Msg_FoundObjectReport" name="Found object report" />
+  <bpmn:message id="Msg_FoundObjectNotification" name="Found object notification" />
+  <bpmn:message id="Msg_CollectionConfirmed" name="Collection confirmed" />
+  <bpmn:error id="Error_RobotFailure" name="Robot failure" errorCode="ROBOT_FAILURE" />
+  <bpmn:process id="Process_Lecturer" name="Lecturer" isExecutable="true">
+    <bpmn:startEvent id="L_start" name="Lesson to schedule">
+      <bpmn:outgoing>Flow_L_start_L_fillJoin</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="L_fillJoin">
+      <bpmn:incoming>Flow_L_start_L_fillJoin</bpmn:incoming>
+      <bpmn:incoming>Flow_L_modify_L_fillJoin</bpmn:incoming>
+      <bpmn:outgoing>Flow_L_fillJoin_L_fill</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="L_fill" name="Fill in booking request">
+      <bpmn:incoming>Flow_L_fillJoin_L_fill</bpmn:incoming>
+      <bpmn:outgoing>Flow_L_fill_L_submit</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="L_submit" name="Submit booking request">
+      <bpmn:incoming>Flow_L_fill_L_submit</bpmn:incoming>
+      <bpmn:outgoing>Flow_L_submit_L_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="L_join">
+      <bpmn:incoming>Flow_L_submit_L_join</bpmn:incoming>
+      <bpmn:incoming>Flow_L_sendChoice_L_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_L_join_L_wait</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:eventBasedGateway id="L_wait">
+      <bpmn:incoming>Flow_L_join_L_wait</bpmn:incoming>
+      <bpmn:outgoing>Flow_L_wait_L_rejected</bpmn:outgoing>
+      <bpmn:outgoing>Flow_L_wait_L_alternatives</bpmn:outgoing>
+      <bpmn:outgoing>Flow_L_wait_L_confirmed</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="L_rejected" name="Booking rejected">
+      <bpmn:incoming>Flow_L_wait_L_rejected</bpmn:incoming>
+      <bpmn:outgoing>Flow_L_rejected_L_endRejected</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_L_rejected" messageRef="Msg_BookingRejected" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="L_endRejected" name="Booking not possible">
+      <bpmn:incoming>Flow_L_rejected_L_endRejected</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:intermediateCatchEvent id="L_alternatives" name="Alternative rooms received">
+      <bpmn:incoming>Flow_L_wait_L_alternatives</bpmn:incoming>
+      <bpmn:outgoing>Flow_L_alternatives_L_choose</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_L_alternatives" messageRef="Msg_AlternativeRooms" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="L_choose" name="Choose alternative room">
+      <bpmn:incoming>Flow_L_alternatives_L_choose</bpmn:incoming>
+      <bpmn:outgoing>Flow_L_choose_L_chosen</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="L_chosen" name="Room chosen?">
+      <bpmn:incoming>Flow_L_choose_L_chosen</bpmn:incoming>
+      <bpmn:outgoing>Flow_L_chosen_L_sendChoice</bpmn:outgoing>
+      <bpmn:outgoing>Flow_L_chosen_L_sendDecline</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="L_sendChoice" name="Send room choice">
+      <bpmn:incoming>Flow_L_chosen_L_sendChoice</bpmn:incoming>
+      <bpmn:outgoing>Flow_L_sendChoice_L_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="L_sendDecline" name="Decline alternatives">
+      <bpmn:incoming>Flow_L_chosen_L_sendDecline</bpmn:incoming>
+      <bpmn:outgoing>Flow_L_sendDecline_L_endDeclined</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="L_endDeclined" name="Booking withdrawn">
+      <bpmn:incoming>Flow_L_sendDecline_L_endDeclined</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:intermediateCatchEvent id="L_confirmed" name="Booking confirmed">
+      <bpmn:incoming>Flow_L_wait_L_confirmed</bpmn:incoming>
+      <bpmn:outgoing>Flow_L_confirmed_L_manage</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_L_confirmed" messageRef="Msg_BookingConfirmed" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="L_manage" name="Manage booking (cancel or modify)">
+      <bpmn:incoming>Flow_L_confirmed_L_manage</bpmn:incoming>
+      <bpmn:outgoing>Flow_L_manage_L_sendCancel</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="L_sendCancel" name="Send cancellation">
+      <bpmn:incoming>Flow_L_manage_L_sendCancel</bpmn:incoming>
+      <bpmn:outgoing>Flow_L_sendCancel_L_modify</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="L_modify" name="Modify booking?">
+      <bpmn:incoming>Flow_L_sendCancel_L_modify</bpmn:incoming>
+      <bpmn:outgoing>Flow_L_modify_L_endCancelled</bpmn:outgoing>
+      <bpmn:outgoing>Flow_L_modify_L_fillJoin</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="L_endCancelled" name="Booking cancelled">
+      <bpmn:incoming>Flow_L_modify_L_endCancelled</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="L_ready" name="Room ready?">
+      <bpmn:incoming>Flow_L_outcome_L_ready</bpmn:incoming>
+      <bpmn:outgoing>Flow_L_ready_L_endReady</bpmn:outgoing>
+      <bpmn:outgoing>Flow_L_ready_L_endNotCleaned</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="L_endReady" name="Room ready for the lesson">
+      <bpmn:incoming>Flow_L_ready_L_endReady</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="L_endNotCleaned" name="Room not cleaned">
+      <bpmn:incoming>Flow_L_ready_L_endNotCleaned</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:startEvent id="LF_start" name="Found object notification received">
+      <bpmn:outgoing>Flow_LF_start_LF_decide</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_LF_start" messageRef="Msg_FoundObjectNotification" />
+    </bpmn:startEvent>
+    <bpmn:userTask id="LF_decide" name="Decide whether to collect the object">
+      <bpmn:incoming>Flow_LF_start_LF_decide</bpmn:incoming>
+      <bpmn:outgoing>Flow_LF_decide_LF_collect</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="LF_collect" name="Collect object?">
+      <bpmn:incoming>Flow_LF_decide_LF_collect</bpmn:incoming>
+      <bpmn:outgoing>Flow_LF_collect_LF_sendConfirm</bpmn:outgoing>
+      <bpmn:outgoing>Flow_LF_collect_LF_endNo</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:boundaryEvent id="L_outcome" name="Preparation outcome received" attachedToRef="L_manage">
+      <bpmn:outgoing>Flow_L_outcome_L_ready</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_L_outcome" messageRef="Msg_PreparationOutcome" />
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="Flow_L_start_L_fillJoin" sourceRef="L_start" targetRef="L_fillJoin" />
+    <bpmn:sequenceFlow id="Flow_L_modify_L_fillJoin" name="yes" sourceRef="L_modify" targetRef="L_fillJoin" />
+    <bpmn:sequenceFlow id="Flow_L_fillJoin_L_fill" sourceRef="L_fillJoin" targetRef="L_fill" />
+    <bpmn:sequenceFlow id="Flow_L_fill_L_submit" sourceRef="L_fill" targetRef="L_submit" />
+    <bpmn:sequenceFlow id="Flow_L_submit_L_join" sourceRef="L_submit" targetRef="L_join" />
+    <bpmn:sequenceFlow id="Flow_L_sendChoice_L_join" sourceRef="L_sendChoice" targetRef="L_join" />
+    <bpmn:sequenceFlow id="Flow_L_join_L_wait" sourceRef="L_join" targetRef="L_wait" />
+    <bpmn:sequenceFlow id="Flow_L_wait_L_rejected" sourceRef="L_wait" targetRef="L_rejected" />
+    <bpmn:sequenceFlow id="Flow_L_wait_L_alternatives" sourceRef="L_wait" targetRef="L_alternatives" />
+    <bpmn:sequenceFlow id="Flow_L_wait_L_confirmed" sourceRef="L_wait" targetRef="L_confirmed" />
+    <bpmn:sequenceFlow id="Flow_L_rejected_L_endRejected" sourceRef="L_rejected" targetRef="L_endRejected" />
+    <bpmn:sequenceFlow id="Flow_L_alternatives_L_choose" sourceRef="L_alternatives" targetRef="L_choose" />
+    <bpmn:sequenceFlow id="Flow_L_choose_L_chosen" sourceRef="L_choose" targetRef="L_chosen" />
+    <bpmn:sequenceFlow id="Flow_L_chosen_L_sendChoice" name="yes" sourceRef="L_chosen" targetRef="L_sendChoice" />
+    <bpmn:sequenceFlow id="Flow_L_chosen_L_sendDecline" name="no" sourceRef="L_chosen" targetRef="L_sendDecline" />
+    <bpmn:sequenceFlow id="Flow_L_sendDecline_L_endDeclined" sourceRef="L_sendDecline" targetRef="L_endDeclined" />
+    <bpmn:sequenceFlow id="Flow_L_confirmed_L_manage" sourceRef="L_confirmed" targetRef="L_manage" />
+    <bpmn:sequenceFlow id="Flow_L_manage_L_sendCancel" sourceRef="L_manage" targetRef="L_sendCancel" />
+    <bpmn:sequenceFlow id="Flow_L_sendCancel_L_modify" sourceRef="L_sendCancel" targetRef="L_modify" />
+    <bpmn:sequenceFlow id="Flow_L_modify_L_endCancelled" name="no" sourceRef="L_modify" targetRef="L_endCancelled" />
+    <bpmn:sequenceFlow id="Flow_L_outcome_L_ready" sourceRef="L_outcome" targetRef="L_ready" />
+    <bpmn:sequenceFlow id="Flow_L_ready_L_endReady" name="yes" sourceRef="L_ready" targetRef="L_endReady" />
+    <bpmn:sequenceFlow id="Flow_L_ready_L_endNotCleaned" name="no" sourceRef="L_ready" targetRef="L_endNotCleaned" />
+    <bpmn:sequenceFlow id="Flow_LF_start_LF_decide" sourceRef="LF_start" targetRef="LF_decide" />
+    <bpmn:sequenceFlow id="Flow_LF_decide_LF_collect" sourceRef="LF_decide" targetRef="LF_collect" />
+    <bpmn:sequenceFlow id="Flow_LF_collect_LF_sendConfirm" name="yes" sourceRef="LF_collect" targetRef="LF_sendConfirm" />
+    <bpmn:sequenceFlow id="Flow_LF_collect_LF_endNo" name="no" sourceRef="LF_collect" targetRef="LF_endNo" />
+    <bpmn:sequenceFlow id="Flow_LF_sendConfirm_LF_endCollect" sourceRef="LF_sendConfirm" targetRef="LF_endCollect" />
+    <bpmn:endEvent id="LF_endCollect" name="Collection arranged">
+      <bpmn:incoming>Flow_LF_sendConfirm_LF_endCollect</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="LF_sendConfirm" name="Confirm collection">
+      <bpmn:incoming>Flow_LF_collect_LF_sendConfirm</bpmn:incoming>
+      <bpmn:outgoing>Flow_LF_sendConfirm_LF_endCollect</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="LF_endNo" name="Object not collected">
+      <bpmn:incoming>Flow_LF_collect_LF_endNo</bpmn:incoming>
+    </bpmn:endEvent>
+  </bpmn:process>
+  <bpmn:process id="Process_RoomBookingOffice" name="Room Booking Office (booking platform)" isExecutable="true">
+    <bpmn:startEvent id="O_start" name="Booking request received">
+      <bpmn:outgoing>Flow_O_start_O_join</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_O_start" messageRef="Msg_BookingRequest" />
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="O_join">
+      <bpmn:incoming>Flow_O_start_O_join</bpmn:incoming>
+      <bpmn:incoming>Flow_O_choiceReceived_O_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_O_join_O_check</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="O_check" name="Check room availability">
+      <bpmn:incoming>Flow_O_join_O_check</bpmn:incoming>
+      <bpmn:outgoing>Flow_O_check_O_available</bpmn:outgoing>
+      <bpmn:property id="Property_O_check" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="DataAssoc_O_calendar_O_check">
+        <bpmn:sourceRef>O_calendar</bpmn:sourceRef>
+        <bpmn:targetRef>Property_O_check</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:dataStoreReference id="O_calendar" name="Booking calendar" />
+    <bpmn:exclusiveGateway id="O_available" name="Room available?">
+      <bpmn:incoming>Flow_O_check_O_available</bpmn:incoming>
+      <bpmn:outgoing>Flow_O_available_O_search</bpmn:outgoing>
+      <bpmn:outgoing>Flow_O_available_O_register</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="O_search" name="Search alternative rooms in the same site">
+      <bpmn:incoming>Flow_O_available_O_search</bpmn:incoming>
+      <bpmn:outgoing>Flow_O_search_O_found</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="O_found" name="Alternatives found?">
+      <bpmn:incoming>Flow_O_search_O_found</bpmn:incoming>
+      <bpmn:outgoing>Flow_O_found_O_sendRejected</bpmn:outgoing>
+      <bpmn:outgoing>Flow_O_found_O_sendAlternatives</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="O_sendRejected" name="Notify booking rejected">
+      <bpmn:incoming>Flow_O_found_O_sendRejected</bpmn:incoming>
+      <bpmn:outgoing>Flow_O_sendRejected_O_endRejected</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="O_endRejected" name="Booking rejected">
+      <bpmn:incoming>Flow_O_sendRejected_O_endRejected</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="O_sendAlternatives" name="Send alternative rooms">
+      <bpmn:incoming>Flow_O_found_O_sendAlternatives</bpmn:incoming>
+      <bpmn:outgoing>Flow_O_sendAlternatives_O_waitChoice</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:eventBasedGateway id="O_waitChoice">
+      <bpmn:incoming>Flow_O_sendAlternatives_O_waitChoice</bpmn:incoming>
+      <bpmn:outgoing>Flow_O_waitChoice_O_choiceReceived</bpmn:outgoing>
+      <bpmn:outgoing>Flow_O_waitChoice_O_declined</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="O_choiceReceived" name="Room choice received">
+      <bpmn:incoming>Flow_O_waitChoice_O_choiceReceived</bpmn:incoming>
+      <bpmn:outgoing>Flow_O_choiceReceived_O_join</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_O_choiceReceived" messageRef="Msg_RoomChoice" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="O_declined" name="Alternatives declined">
+      <bpmn:incoming>Flow_O_waitChoice_O_declined</bpmn:incoming>
+      <bpmn:outgoing>Flow_O_declined_O_endDeclined</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_O_declined" messageRef="Msg_AlternativesDeclined" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="O_endDeclined" name="Request withdrawn">
+      <bpmn:incoming>Flow_O_declined_O_endDeclined</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="O_register" name="Register booking">
+      <bpmn:incoming>Flow_O_available_O_register</bpmn:incoming>
+      <bpmn:outgoing>Flow_O_register_O_sendConfirmation</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DataAssoc_O_register_O_calendar">
+        <bpmn:targetRef>O_calendar</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="O_sendConfirmation" name="Send booking confirmation">
+      <bpmn:incoming>Flow_O_register_O_sendConfirmation</bpmn:incoming>
+      <bpmn:outgoing>Flow_O_sendConfirmation_O_preparation</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:subProcess id="O_preparation" name="Room preparation">
+      <bpmn:incoming>Flow_O_sendConfirmation_O_preparation</bpmn:incoming>
+      <bpmn:outgoing>Flow_O_preparation_O_sendOutcome</bpmn:outgoing>
+      <bpmn:startEvent id="S_start">
+        <bpmn:outgoing>Flow_S_start_S_window</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:scriptTask id="S_window" name="Compute available time window">
+        <bpmn:incoming>Flow_S_start_S_window</bpmn:incoming>
+        <bpmn:outgoing>Flow_S_window_S_sendRouteReq</bpmn:outgoing>
+      </bpmn:scriptTask>
+      <bpmn:sendTask id="S_sendRouteReq" name="Request route check">
+        <bpmn:incoming>Flow_S_window_S_sendRouteReq</bpmn:incoming>
+        <bpmn:outgoing>Flow_S_sendRouteReq_S_routeResult</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:receiveTask id="S_routeResult" name="Receive route check result" messageRef="Msg_RouteCheckResult">
+        <bpmn:incoming>Flow_S_sendRouteReq_S_routeResult</bpmn:incoming>
+        <bpmn:outgoing>Flow_S_routeResult_S_program</bpmn:outgoing>
+      </bpmn:receiveTask>
+      <bpmn:businessRuleTask id="S_program" name="Select cleaning program">
+        <bpmn:incoming>Flow_S_routeResult_S_program</bpmn:incoming>
+        <bpmn:outgoing>Flow_S_program_S_possible</bpmn:outgoing>
+      </bpmn:businessRuleTask>
+      <bpmn:exclusiveGateway id="S_possible" name="Cleaning possible?">
+        <bpmn:incoming>Flow_S_program_S_possible</bpmn:incoming>
+        <bpmn:outgoing>Flow_S_possible_S_sendAir</bpmn:outgoing>
+        <bpmn:outgoing>Flow_S_possible_S_notCleaned</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:serviceTask id="S_notCleaned" name="Mark room as not cleaned">
+        <bpmn:incoming>Flow_S_possible_S_notCleaned</bpmn:incoming>
+        <bpmn:outgoing>Flow_S_notCleaned_S_endNotCleaned</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:endEvent id="S_endNotCleaned" name="Room not cleaned">
+        <bpmn:incoming>Flow_S_notCleaned_S_endNotCleaned</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sendTask id="S_sendAir" name="Request air monitoring">
+        <bpmn:incoming>Flow_S_possible_S_sendAir</bpmn:incoming>
+        <bpmn:outgoing>Flow_S_sendAir_S_sendOrder</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:sendTask id="S_sendOrder" name="Send cleaning order">
+        <bpmn:incoming>Flow_S_sendAir_S_sendOrder</bpmn:incoming>
+        <bpmn:outgoing>Flow_S_sendOrder_S_split</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:parallelGateway id="S_split">
+        <bpmn:incoming>Flow_S_sendOrder_S_split</bpmn:incoming>
+        <bpmn:outgoing>Flow_S_split_S_cleaningDone</bpmn:outgoing>
+        <bpmn:outgoing>Flow_S_split_S_airResult</bpmn:outgoing>
+      </bpmn:parallelGateway>
+      <bpmn:receiveTask id="S_cleaningDone" name="Receive cleaning completion" messageRef="Msg_CleaningCompleted">
+        <bpmn:incoming>Flow_S_split_S_cleaningDone</bpmn:incoming>
+        <bpmn:outgoing>Flow_S_cleaningDone_S_sync</bpmn:outgoing>
+      </bpmn:receiveTask>
+      <bpmn:receiveTask id="S_airResult" name="Receive air treatment result" messageRef="Msg_AirTreatmentResult">
+        <bpmn:incoming>Flow_S_split_S_airResult</bpmn:incoming>
+        <bpmn:outgoing>Flow_S_airResult_S_sync</bpmn:outgoing>
+      </bpmn:receiveTask>
+      <bpmn:parallelGateway id="S_sync">
+        <bpmn:incoming>Flow_S_cleaningDone_S_sync</bpmn:incoming>
+        <bpmn:incoming>Flow_S_airResult_S_sync</bpmn:incoming>
+        <bpmn:outgoing>Flow_S_sync_S_airOk</bpmn:outgoing>
+      </bpmn:parallelGateway>
+      <bpmn:exclusiveGateway id="S_airOk" name="Air quality OK?">
+        <bpmn:incoming>Flow_S_sync_S_airOk</bpmn:incoming>
+        <bpmn:outgoing>Flow_S_airOk_S_merge</bpmn:outgoing>
+        <bpmn:outgoing>Flow_S_airOk_S_warning</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:serviceTask id="S_warning" name="Report air quality warning">
+        <bpmn:incoming>Flow_S_airOk_S_warning</bpmn:incoming>
+        <bpmn:outgoing>Flow_S_warning_S_merge</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="S_merge">
+        <bpmn:incoming>Flow_S_airOk_S_merge</bpmn:incoming>
+        <bpmn:incoming>Flow_S_warning_S_merge</bpmn:incoming>
+        <bpmn:outgoing>Flow_S_merge_S_ready</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:serviceTask id="S_ready" name="Mark room as ready">
+        <bpmn:incoming>Flow_S_merge_S_ready</bpmn:incoming>
+        <bpmn:outgoing>Flow_S_ready_S_endReady</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:endEvent id="S_endReady" name="Room ready">
+        <bpmn:incoming>Flow_S_ready_S_endReady</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_S_start_S_window" sourceRef="S_start" targetRef="S_window" />
+      <bpmn:sequenceFlow id="Flow_S_window_S_sendRouteReq" sourceRef="S_window" targetRef="S_sendRouteReq" />
+      <bpmn:sequenceFlow id="Flow_S_sendRouteReq_S_routeResult" sourceRef="S_sendRouteReq" targetRef="S_routeResult" />
+      <bpmn:sequenceFlow id="Flow_S_routeResult_S_program" sourceRef="S_routeResult" targetRef="S_program" />
+      <bpmn:sequenceFlow id="Flow_S_program_S_possible" sourceRef="S_program" targetRef="S_possible" />
+      <bpmn:sequenceFlow id="Flow_S_possible_S_sendAir" name="yes" sourceRef="S_possible" targetRef="S_sendAir" />
+      <bpmn:sequenceFlow id="Flow_S_possible_S_notCleaned" name="no" sourceRef="S_possible" targetRef="S_notCleaned" />
+      <bpmn:sequenceFlow id="Flow_S_notCleaned_S_endNotCleaned" sourceRef="S_notCleaned" targetRef="S_endNotCleaned" />
+      <bpmn:sequenceFlow id="Flow_S_sendAir_S_sendOrder" sourceRef="S_sendAir" targetRef="S_sendOrder" />
+      <bpmn:sequenceFlow id="Flow_S_sendOrder_S_split" sourceRef="S_sendOrder" targetRef="S_split" />
+      <bpmn:sequenceFlow id="Flow_S_split_S_cleaningDone" sourceRef="S_split" targetRef="S_cleaningDone" />
+      <bpmn:sequenceFlow id="Flow_S_split_S_airResult" sourceRef="S_split" targetRef="S_airResult" />
+      <bpmn:sequenceFlow id="Flow_S_cleaningDone_S_sync" sourceRef="S_cleaningDone" targetRef="S_sync" />
+      <bpmn:sequenceFlow id="Flow_S_airResult_S_sync" sourceRef="S_airResult" targetRef="S_sync" />
+      <bpmn:sequenceFlow id="Flow_S_sync_S_airOk" sourceRef="S_sync" targetRef="S_airOk" />
+      <bpmn:sequenceFlow id="Flow_S_airOk_S_merge" name="yes" sourceRef="S_airOk" targetRef="S_merge" />
+      <bpmn:sequenceFlow id="Flow_S_airOk_S_warning" name="no" sourceRef="S_airOk" targetRef="S_warning" />
+      <bpmn:sequenceFlow id="Flow_S_warning_S_merge" sourceRef="S_warning" targetRef="S_merge" />
+      <bpmn:sequenceFlow id="Flow_S_merge_S_ready" sourceRef="S_merge" targetRef="S_ready" />
+      <bpmn:sequenceFlow id="Flow_S_ready_S_endReady" sourceRef="S_ready" targetRef="S_endReady" />
+    </bpmn:subProcess>
+    <bpmn:sendTask id="O_sendOutcome" name="Notify preparation outcome">
+      <bpmn:incoming>Flow_O_preparation_O_sendOutcome</bpmn:incoming>
+      <bpmn:outgoing>Flow_O_sendOutcome_O_end</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="O_end" name="Booking handled">
+      <bpmn:incoming>Flow_O_sendOutcome_O_end</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:subProcess id="O_cancelSub" name="Booking cancellation" triggeredByEvent="true">
+      <bpmn:startEvent id="ES_start" name="Cancellation received">
+        <bpmn:outgoing>Flow_ES_start_ES_release</bpmn:outgoing>
+        <bpmn:messageEventDefinition id="MED_ES_start" messageRef="Msg_Cancellation" />
+      </bpmn:startEvent>
+      <bpmn:serviceTask id="ES_release" name="Release room slot">
+        <bpmn:incoming>Flow_ES_start_ES_release</bpmn:incoming>
+        <bpmn:outgoing>Flow_ES_release_ES_sendCancel</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:sendTask id="ES_sendCancel" name="Cancel room preparation">
+        <bpmn:incoming>Flow_ES_release_ES_sendCancel</bpmn:incoming>
+        <bpmn:outgoing>Flow_ES_sendCancel_ES_end</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:endEvent id="ES_end" name="Booking cancelled">
+        <bpmn:incoming>Flow_ES_sendCancel_ES_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_ES_start_ES_release" sourceRef="ES_start" targetRef="ES_release" />
+      <bpmn:sequenceFlow id="Flow_ES_release_ES_sendCancel" sourceRef="ES_release" targetRef="ES_sendCancel" />
+      <bpmn:sequenceFlow id="Flow_ES_sendCancel_ES_end" sourceRef="ES_sendCancel" targetRef="ES_end" />
+    </bpmn:subProcess>
+    <bpmn:startEvent id="F_start" name="Found object reported">
+      <bpmn:outgoing>Flow_F_start_F_identify</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_F_start" messageRef="Msg_FoundObjectReport" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="F_identify" name="Register object and identify lecturer of previous booking">
+      <bpmn:incoming>Flow_F_start_F_identify</bpmn:incoming>
+      <bpmn:outgoing>Flow_F_identify_F_notify</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="F_notify" name="Notify lecturer">
+      <bpmn:incoming>Flow_F_identify_F_notify</bpmn:incoming>
+      <bpmn:outgoing>Flow_F_notify_F_wait</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:eventBasedGateway id="F_wait">
+      <bpmn:incoming>Flow_F_notify_F_wait</bpmn:incoming>
+      <bpmn:outgoing>Flow_F_wait_F_collected</bpmn:outgoing>
+      <bpmn:outgoing>Flow_F_wait_F_timer</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="F_collected" name="Collection confirmed">
+      <bpmn:incoming>Flow_F_wait_F_collected</bpmn:incoming>
+      <bpmn:outgoing>Flow_F_collected_F_handOver</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_F_collected" messageRef="Msg_CollectionConfirmed" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="F_timer" name="No answer within 2 days">
+      <bpmn:incoming>Flow_F_wait_F_timer</bpmn:incoming>
+      <bpmn:outgoing>Flow_F_timer_F_lostFound</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TED_F_timer" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="F_handOver" name="Hand over object to lecturer">
+      <bpmn:incoming>Flow_F_collected_F_handOver</bpmn:incoming>
+      <bpmn:outgoing>Flow_F_handOver_F_endReturned</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="F_endReturned" name="Object returned">
+      <bpmn:incoming>Flow_F_handOver_F_endReturned</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="F_lostFound" name="Move object to lost and found">
+      <bpmn:incoming>Flow_F_timer_F_lostFound</bpmn:incoming>
+      <bpmn:outgoing>Flow_F_lostFound_F_endLost</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="F_endLost" name="Object in lost and found">
+      <bpmn:incoming>Flow_F_lostFound_F_endLost</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_O_start_O_join" sourceRef="O_start" targetRef="O_join" />
+    <bpmn:sequenceFlow id="Flow_O_choiceReceived_O_join" sourceRef="O_choiceReceived" targetRef="O_join" />
+    <bpmn:sequenceFlow id="Flow_O_join_O_check" sourceRef="O_join" targetRef="O_check" />
+    <bpmn:sequenceFlow id="Flow_O_check_O_available" sourceRef="O_check" targetRef="O_available" />
+    <bpmn:sequenceFlow id="Flow_O_available_O_search" name="no" sourceRef="O_available" targetRef="O_search" />
+    <bpmn:sequenceFlow id="Flow_O_available_O_register" name="yes" sourceRef="O_available" targetRef="O_register" />
+    <bpmn:sequenceFlow id="Flow_O_search_O_found" sourceRef="O_search" targetRef="O_found" />
+    <bpmn:sequenceFlow id="Flow_O_found_O_sendRejected" name="no" sourceRef="O_found" targetRef="O_sendRejected" />
+    <bpmn:sequenceFlow id="Flow_O_found_O_sendAlternatives" name="yes" sourceRef="O_found" targetRef="O_sendAlternatives" />
+    <bpmn:sequenceFlow id="Flow_O_sendRejected_O_endRejected" sourceRef="O_sendRejected" targetRef="O_endRejected" />
+    <bpmn:sequenceFlow id="Flow_O_sendAlternatives_O_waitChoice" sourceRef="O_sendAlternatives" targetRef="O_waitChoice" />
+    <bpmn:sequenceFlow id="Flow_O_waitChoice_O_choiceReceived" sourceRef="O_waitChoice" targetRef="O_choiceReceived" />
+    <bpmn:sequenceFlow id="Flow_O_waitChoice_O_declined" sourceRef="O_waitChoice" targetRef="O_declined" />
+    <bpmn:sequenceFlow id="Flow_O_declined_O_endDeclined" sourceRef="O_declined" targetRef="O_endDeclined" />
+    <bpmn:sequenceFlow id="Flow_O_register_O_sendConfirmation" sourceRef="O_register" targetRef="O_sendConfirmation" />
+    <bpmn:sequenceFlow id="Flow_O_sendConfirmation_O_preparation" sourceRef="O_sendConfirmation" targetRef="O_preparation" />
+    <bpmn:sequenceFlow id="Flow_O_preparation_O_sendOutcome" sourceRef="O_preparation" targetRef="O_sendOutcome" />
+    <bpmn:sequenceFlow id="Flow_O_sendOutcome_O_end" sourceRef="O_sendOutcome" targetRef="O_end" />
+    <bpmn:sequenceFlow id="Flow_F_start_F_identify" sourceRef="F_start" targetRef="F_identify" />
+    <bpmn:sequenceFlow id="Flow_F_identify_F_notify" sourceRef="F_identify" targetRef="F_notify" />
+    <bpmn:sequenceFlow id="Flow_F_notify_F_wait" sourceRef="F_notify" targetRef="F_wait" />
+    <bpmn:sequenceFlow id="Flow_F_wait_F_collected" sourceRef="F_wait" targetRef="F_collected" />
+    <bpmn:sequenceFlow id="Flow_F_wait_F_timer" sourceRef="F_wait" targetRef="F_timer" />
+    <bpmn:sequenceFlow id="Flow_F_collected_F_handOver" sourceRef="F_collected" targetRef="F_handOver" />
+    <bpmn:sequenceFlow id="Flow_F_timer_F_lostFound" sourceRef="F_timer" targetRef="F_lostFound" />
+    <bpmn:sequenceFlow id="Flow_F_handOver_F_endReturned" sourceRef="F_handOver" targetRef="F_endReturned" />
+    <bpmn:sequenceFlow id="Flow_F_lostFound_F_endLost" sourceRef="F_lostFound" targetRef="F_endLost" />
+  </bpmn:process>
+  <bpmn:process id="Process_RoboticCleaningService" name="Robotic Cleaning Service" isExecutable="true">
+    <bpmn:laneSet id="LaneSet_C">
+      <bpmn:lane id="Lane_Operator" name="Cleaning operator">
+        <bpmn:flowNodeRef>C_toHuman</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>C_manual</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Robot" name="Cleaning robot">
+        <bpmn:flowNodeRef>C_departure</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>C_return</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>C_job</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>C_cancelSub</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>C_timeout</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>C_failure</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_FleetManager" name="Fleet manager (software)">
+        <bpmn:flowNodeRef>C_start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>C_robotRoute</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>C_selectRobot</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>C_robotAvailable</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>C_merge</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>C_sendDone</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>C_end</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="C_start" name="Cleaning order received">
+      <bpmn:outgoing>Flow_C_start_C_robotRoute</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_C_start" messageRef="Msg_CleaningOrder" />
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="C_robotRoute" name="Robot can reach the room?">
+      <bpmn:incoming>Flow_C_start_C_robotRoute</bpmn:incoming>
+      <bpmn:outgoing>Flow_C_robotRoute_C_selectRobot</bpmn:outgoing>
+      <bpmn:outgoing>Flow_C_robotRoute_C_toHuman</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="C_selectRobot" name="Select available robot">
+      <bpmn:incoming>Flow_C_robotRoute_C_selectRobot</bpmn:incoming>
+      <bpmn:outgoing>Flow_C_selectRobot_C_robotAvailable</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="C_robotAvailable" name="Robot available?">
+      <bpmn:incoming>Flow_C_selectRobot_C_robotAvailable</bpmn:incoming>
+      <bpmn:outgoing>Flow_C_robotAvailable_C_departure</bpmn:outgoing>
+      <bpmn:outgoing>Flow_C_robotAvailable_C_toHuman</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:intermediateCatchEvent id="C_departure" name="Departure time reached">
+      <bpmn:incoming>Flow_C_robotAvailable_C_departure</bpmn:incoming>
+      <bpmn:outgoing>Flow_C_departure_C_job</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TED_C_departure" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:subProcess id="C_job" name="Robot cleaning job">
+      <bpmn:incoming>Flow_C_departure_C_job</bpmn:incoming>
+      <bpmn:outgoing>Flow_C_job_C_return</bpmn:outgoing>
+      <bpmn:startEvent id="J_start">
+        <bpmn:outgoing>Flow_J_start_J_travel</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:serviceTask id="J_travel" name="Travel to room">
+        <bpmn:incoming>Flow_J_start_J_travel</bpmn:incoming>
+        <bpmn:outgoing>Flow_J_travel_J_clean</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:serviceTask id="J_clean" name="Clean room with selected program">
+        <bpmn:incoming>Flow_J_travel_J_clean</bpmn:incoming>
+        <bpmn:outgoing>Flow_J_clean_J_objects</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="J_objects" name="Objects found?">
+        <bpmn:incoming>Flow_J_clean_J_objects</bpmn:incoming>
+        <bpmn:outgoing>Flow_J_objects_J_report</bpmn:outgoing>
+        <bpmn:outgoing>Flow_J_objects_J_merge</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:sendTask id="J_report" name="Register and report found object">
+        <bpmn:incoming>Flow_J_objects_J_report</bpmn:incoming>
+        <bpmn:outgoing>Flow_J_report_J_merge</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:exclusiveGateway id="J_merge">
+        <bpmn:incoming>Flow_J_objects_J_merge</bpmn:incoming>
+        <bpmn:incoming>Flow_J_report_J_merge</bpmn:incoming>
+        <bpmn:outgoing>Flow_J_merge_J_end</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:endEvent id="J_end">
+        <bpmn:incoming>Flow_J_merge_J_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_J_start_J_travel" sourceRef="J_start" targetRef="J_travel" />
+      <bpmn:sequenceFlow id="Flow_J_travel_J_clean" sourceRef="J_travel" targetRef="J_clean" />
+      <bpmn:sequenceFlow id="Flow_J_clean_J_objects" sourceRef="J_clean" targetRef="J_objects" />
+      <bpmn:sequenceFlow id="Flow_J_objects_J_report" name="yes" sourceRef="J_objects" targetRef="J_report" />
+      <bpmn:sequenceFlow id="Flow_J_objects_J_merge" name="no" sourceRef="J_objects" targetRef="J_merge" />
+      <bpmn:sequenceFlow id="Flow_J_report_J_merge" sourceRef="J_report" targetRef="J_merge" />
+      <bpmn:sequenceFlow id="Flow_J_merge_J_end" sourceRef="J_merge" targetRef="J_end" />
+    </bpmn:subProcess>
+    <bpmn:serviceTask id="C_return" name="Return to base">
+      <bpmn:incoming>Flow_C_job_C_return</bpmn:incoming>
+      <bpmn:outgoing>Flow_C_return_C_merge</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="C_toHuman">
+      <bpmn:incoming>Flow_C_robotRoute_C_toHuman</bpmn:incoming>
+      <bpmn:incoming>Flow_C_robotAvailable_C_toHuman</bpmn:incoming>
+      <bpmn:incoming>Flow_C_failure_C_toHuman</bpmn:incoming>
+      <bpmn:incoming>Flow_C_timeout_C_toHuman</bpmn:incoming>
+      <bpmn:outgoing>Flow_C_toHuman_C_manual</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="C_manual" name="Clean room manually">
+      <bpmn:incoming>Flow_C_toHuman_C_manual</bpmn:incoming>
+      <bpmn:outgoing>Flow_C_manual_C_merge</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="C_merge">
+      <bpmn:incoming>Flow_C_return_C_merge</bpmn:incoming>
+      <bpmn:incoming>Flow_C_manual_C_merge</bpmn:incoming>
+      <bpmn:outgoing>Flow_C_merge_C_sendDone</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="C_sendDone" name="Notify cleaning completed">
+      <bpmn:incoming>Flow_C_merge_C_sendDone</bpmn:incoming>
+      <bpmn:outgoing>Flow_C_sendDone_C_end</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="C_end" name="Cleaning done">
+      <bpmn:incoming>Flow_C_sendDone_C_end</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:subProcess id="C_cancelSub" name="Preparation cancelled" triggeredByEvent="true">
+      <bpmn:startEvent id="CE_start" name="Cancellation received">
+        <bpmn:outgoing>Flow_CE_start_CE_recall</bpmn:outgoing>
+        <bpmn:messageEventDefinition id="MED_CE_start" messageRef="Msg_CancelPreparation" />
+      </bpmn:startEvent>
+      <bpmn:serviceTask id="CE_recall" name="Stop job and recall robot to base">
+        <bpmn:incoming>Flow_CE_start_CE_recall</bpmn:incoming>
+        <bpmn:outgoing>Flow_CE_recall_CE_end</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:endEvent id="CE_end" name="Cleaning cancelled">
+        <bpmn:incoming>Flow_CE_recall_CE_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_CE_start_CE_recall" sourceRef="CE_start" targetRef="CE_recall" />
+      <bpmn:sequenceFlow id="Flow_CE_recall_CE_end" sourceRef="CE_recall" targetRef="CE_end" />
+    </bpmn:subProcess>
+    <bpmn:boundaryEvent id="C_timeout" name="Job timeout" attachedToRef="C_job">
+      <bpmn:outgoing>Flow_C_timeout_C_toHuman</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TED_C_timeout" />
+    </bpmn:boundaryEvent>
+    <bpmn:boundaryEvent id="C_failure" name="Robot failure" attachedToRef="C_job">
+      <bpmn:outgoing>Flow_C_failure_C_toHuman</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="EED_C_failure" errorRef="Error_RobotFailure" />
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="Flow_C_start_C_robotRoute" sourceRef="C_start" targetRef="C_robotRoute" />
+    <bpmn:sequenceFlow id="Flow_C_robotRoute_C_selectRobot" name="yes" sourceRef="C_robotRoute" targetRef="C_selectRobot" />
+    <bpmn:sequenceFlow id="Flow_C_robotRoute_C_toHuman" name="no" sourceRef="C_robotRoute" targetRef="C_toHuman" />
+    <bpmn:sequenceFlow id="Flow_C_selectRobot_C_robotAvailable" sourceRef="C_selectRobot" targetRef="C_robotAvailable" />
+    <bpmn:sequenceFlow id="Flow_C_robotAvailable_C_departure" name="yes" sourceRef="C_robotAvailable" targetRef="C_departure" />
+    <bpmn:sequenceFlow id="Flow_C_robotAvailable_C_toHuman" name="no" sourceRef="C_robotAvailable" targetRef="C_toHuman" />
+    <bpmn:sequenceFlow id="Flow_C_departure_C_job" sourceRef="C_departure" targetRef="C_job" />
+    <bpmn:sequenceFlow id="Flow_C_job_C_return" sourceRef="C_job" targetRef="C_return" />
+    <bpmn:sequenceFlow id="Flow_C_return_C_merge" sourceRef="C_return" targetRef="C_merge" />
+    <bpmn:sequenceFlow id="Flow_C_failure_C_toHuman" sourceRef="C_failure" targetRef="C_toHuman" />
+    <bpmn:sequenceFlow id="Flow_C_timeout_C_toHuman" sourceRef="C_timeout" targetRef="C_toHuman" />
+    <bpmn:sequenceFlow id="Flow_C_toHuman_C_manual" sourceRef="C_toHuman" targetRef="C_manual" />
+    <bpmn:sequenceFlow id="Flow_C_manual_C_merge" sourceRef="C_manual" targetRef="C_merge" />
+    <bpmn:sequenceFlow id="Flow_C_merge_C_sendDone" sourceRef="C_merge" targetRef="C_sendDone" />
+    <bpmn:sequenceFlow id="Flow_C_sendDone_C_end" sourceRef="C_sendDone" targetRef="C_end" />
+  </bpmn:process>
+  <bpmn:process id="Process_BuildingManagement" name="Building Management" isExecutable="true">
+    <bpmn:laneSet id="LaneSet_B">
+      <bpmn:lane id="Lane_Air" name="Air quality sensors and UV module">
+        <bpmn:flowNodeRef>B_airStart</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_waitStart</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_measure</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_airGood</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_uvOn</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_deadline</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_uvOff</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_finalMeasure</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_merge</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_sendAir</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_airEnd</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_cancelSub</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Access" name="Access control system">
+        <bpmn:flowNodeRef>B_map</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_routeStart</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_access</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_route</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_sendRoute</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_routeEnd</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="B_routeStart" name="Route check requested">
+      <bpmn:outgoing>Flow_B_routeStart_B_access</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_B_routeStart" messageRef="Msg_RouteCheckRequest" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="B_access" name="Check building access status">
+      <bpmn:incoming>Flow_B_routeStart_B_access</bpmn:incoming>
+      <bpmn:outgoing>Flow_B_access_B_route</bpmn:outgoing>
+      <bpmn:property id="Property_B_access" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="DataAssoc_B_map_B_access">
+        <bpmn:sourceRef>B_map</bpmn:sourceRef>
+        <bpmn:targetRef>Property_B_access</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:dataStoreReference id="B_map" name="Campus map" />
+    <bpmn:serviceTask id="B_route" name="Compute robot route">
+      <bpmn:incoming>Flow_B_access_B_route</bpmn:incoming>
+      <bpmn:outgoing>Flow_B_route_B_sendRoute</bpmn:outgoing>
+      <bpmn:property id="Property_B_route" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="DataAssoc_B_map_B_route">
+        <bpmn:sourceRef>B_map</bpmn:sourceRef>
+        <bpmn:targetRef>Property_B_route</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="B_sendRoute" name="Send route check result">
+      <bpmn:incoming>Flow_B_route_B_sendRoute</bpmn:incoming>
+      <bpmn:outgoing>Flow_B_sendRoute_B_routeEnd</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="B_routeEnd" name="Route check done">
+      <bpmn:incoming>Flow_B_sendRoute_B_routeEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:startEvent id="B_airStart" name="Air monitoring requested">
+      <bpmn:outgoing>Flow_B_airStart_B_waitStart</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_B_airStart" messageRef="Msg_AirMonitoringRequest" />
+    </bpmn:startEvent>
+    <bpmn:intermediateCatchEvent id="B_waitStart" name="Cleaning start time reached">
+      <bpmn:incoming>Flow_B_airStart_B_waitStart</bpmn:incoming>
+      <bpmn:outgoing>Flow_B_waitStart_B_measure</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TED_B_waitStart" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="B_measure" name="Measure air quality">
+      <bpmn:incoming>Flow_B_waitStart_B_measure</bpmn:incoming>
+      <bpmn:outgoing>Flow_B_measure_B_airGood</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="B_airGood" name="Air quality good?">
+      <bpmn:incoming>Flow_B_measure_B_airGood</bpmn:incoming>
+      <bpmn:outgoing>Flow_B_airGood_B_merge</bpmn:outgoing>
+      <bpmn:outgoing>Flow_B_airGood_B_uvOn</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="B_uvOn" name="Start UV recirculation">
+      <bpmn:incoming>Flow_B_airGood_B_uvOn</bpmn:incoming>
+      <bpmn:outgoing>Flow_B_uvOn_B_deadline</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:intermediateCatchEvent id="B_deadline" name="Recirculation deadline reached">
+      <bpmn:incoming>Flow_B_uvOn_B_deadline</bpmn:incoming>
+      <bpmn:outgoing>Flow_B_deadline_B_uvOff</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TED_B_deadline" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="B_uvOff" name="Stop UV recirculation">
+      <bpmn:incoming>Flow_B_deadline_B_uvOff</bpmn:incoming>
+      <bpmn:outgoing>Flow_B_uvOff_B_finalMeasure</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="B_finalMeasure" name="Measure final air quality">
+      <bpmn:incoming>Flow_B_uvOff_B_finalMeasure</bpmn:incoming>
+      <bpmn:outgoing>Flow_B_finalMeasure_B_merge</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="B_merge">
+      <bpmn:incoming>Flow_B_airGood_B_merge</bpmn:incoming>
+      <bpmn:incoming>Flow_B_finalMeasure_B_merge</bpmn:incoming>
+      <bpmn:outgoing>Flow_B_merge_B_sendAir</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="B_sendAir" name="Send air treatment result">
+      <bpmn:incoming>Flow_B_merge_B_sendAir</bpmn:incoming>
+      <bpmn:outgoing>Flow_B_sendAir_B_airEnd</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="B_airEnd" name="Air treatment done">
+      <bpmn:incoming>Flow_B_sendAir_B_airEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:subProcess id="B_cancelSub" name="Preparation cancelled" triggeredByEvent="true">
+      <bpmn:startEvent id="BE_start" name="Cancellation received">
+        <bpmn:outgoing>Flow_BE_start_BE_stop</bpmn:outgoing>
+        <bpmn:messageEventDefinition id="MED_BE_start" messageRef="Msg_CancelPreparation" />
+      </bpmn:startEvent>
+      <bpmn:serviceTask id="BE_stop" name="Stop UV recirculation">
+        <bpmn:incoming>Flow_BE_start_BE_stop</bpmn:incoming>
+        <bpmn:outgoing>Flow_BE_stop_BE_end</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:endEvent id="BE_end" name="Air treatment cancelled">
+        <bpmn:incoming>Flow_BE_stop_BE_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_BE_start_BE_stop" sourceRef="BE_start" targetRef="BE_stop" />
+      <bpmn:sequenceFlow id="Flow_BE_stop_BE_end" sourceRef="BE_stop" targetRef="BE_end" />
+    </bpmn:subProcess>
+    <bpmn:sequenceFlow id="Flow_B_routeStart_B_access" sourceRef="B_routeStart" targetRef="B_access" />
+    <bpmn:sequenceFlow id="Flow_B_access_B_route" sourceRef="B_access" targetRef="B_route" />
+    <bpmn:sequenceFlow id="Flow_B_route_B_sendRoute" sourceRef="B_route" targetRef="B_sendRoute" />
+    <bpmn:sequenceFlow id="Flow_B_sendRoute_B_routeEnd" sourceRef="B_sendRoute" targetRef="B_routeEnd" />
+    <bpmn:sequenceFlow id="Flow_B_airStart_B_waitStart" sourceRef="B_airStart" targetRef="B_waitStart" />
+    <bpmn:sequenceFlow id="Flow_B_waitStart_B_measure" sourceRef="B_waitStart" targetRef="B_measure" />
+    <bpmn:sequenceFlow id="Flow_B_measure_B_airGood" sourceRef="B_measure" targetRef="B_airGood" />
+    <bpmn:sequenceFlow id="Flow_B_airGood_B_merge" name="yes" sourceRef="B_airGood" targetRef="B_merge" />
+    <bpmn:sequenceFlow id="Flow_B_airGood_B_uvOn" name="no" sourceRef="B_airGood" targetRef="B_uvOn" />
+    <bpmn:sequenceFlow id="Flow_B_uvOn_B_deadline" sourceRef="B_uvOn" targetRef="B_deadline" />
+    <bpmn:sequenceFlow id="Flow_B_deadline_B_uvOff" sourceRef="B_deadline" targetRef="B_uvOff" />
+    <bpmn:sequenceFlow id="Flow_B_uvOff_B_finalMeasure" sourceRef="B_uvOff" targetRef="B_finalMeasure" />
+    <bpmn:sequenceFlow id="Flow_B_finalMeasure_B_merge" sourceRef="B_finalMeasure" targetRef="B_merge" />
+    <bpmn:sequenceFlow id="Flow_B_merge_B_sendAir" sourceRef="B_merge" targetRef="B_sendAir" />
+    <bpmn:sequenceFlow id="Flow_B_sendAir_B_airEnd" sourceRef="B_sendAir" targetRef="B_airEnd" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_SmartCampus">
+      <bpmndi:BPMNShape id="Participant_Lecturer_di" bpmnElement="Participant_Lecturer" isHorizontal="true">
+        <dc:Bounds x="160" y="80" width="4250" height="850" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_start_di" bpmnElement="L_start">
+        <dc:Bounds x="242" y="232" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="236" y="268" width="48" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_fillJoin_di" bpmnElement="L_fillJoin" isMarkerVisible="true">
+        <dc:Bounds x="340" y="225" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_fill_di" bpmnElement="L_fill">
+        <dc:Bounds x="435" y="210" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_submit_di" bpmnElement="L_submit">
+        <dc:Bounds x="570" y="210" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_join_di" bpmnElement="L_join" isMarkerVisible="true">
+        <dc:Bounds x="715" y="225" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_wait_di" bpmnElement="L_wait">
+        <dc:Bounds x="835" y="225" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_rejected_di" bpmnElement="L_rejected">
+        <dc:Bounds x="1052" y="132" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1029" y="113" width="82" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_endRejected_di" bpmnElement="L_endRejected">
+        <dc:Bounds x="1172" y="132" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1220" y="136" width="59" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_alternatives_di" bpmnElement="L_alternatives">
+        <dc:Bounds x="992" y="232" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="907" y="286" width="86" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_choose_di" bpmnElement="L_choose">
+        <dc:Bounds x="1110" y="210" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_chosen_di" bpmnElement="L_chosen" isMarkerVisible="true">
+        <dc:Bounds x="1285" y="225" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1273" y="275" width="74" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_sendChoice_di" bpmnElement="L_sendChoice">
+        <dc:Bounds x="1410" y="210" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_sendDecline_di" bpmnElement="L_sendDecline">
+        <dc:Bounds x="1560" y="110" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_endDeclined_di" bpmnElement="L_endDeclined">
+        <dc:Bounds x="1742" y="132" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1735" y="168" width="50" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_confirmed_di" bpmnElement="L_confirmed">
+        <dc:Bounds x="947" y="342" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="905" y="396" width="49" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_manage_di" bpmnElement="L_manage">
+        <dc:Bounds x="1110" y="320" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_sendCancel_di" bpmnElement="L_sendCancel">
+        <dc:Bounds x="1260" y="320" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_modify_di" bpmnElement="L_modify" isMarkerVisible="true">
+        <dc:Bounds x="1390" y="335" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1375" y="463" width="81" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_endCancelled_di" bpmnElement="L_endCancelled">
+        <dc:Bounds x="1532" y="342" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1505" y="378" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_ready_di" bpmnElement="L_ready" isMarkerVisible="true">
+        <dc:Bounds x="1360" y="535" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1316" y="585" width="67" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_endReady_di" bpmnElement="L_endReady">
+        <dc:Bounds x="1532" y="542" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1512" y="578" width="76" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_endNotCleaned_di" bpmnElement="L_endNotCleaned">
+        <dc:Bounds x="1532" y="632" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1505" y="668" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="LF_start_di" bpmnElement="LF_start">
+        <dc:Bounds x="292" y="752" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="228" y="788" width="64" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="LF_decide_di" bpmnElement="LF_decide">
+        <dc:Bounds x="390" y="730" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="LF_collect_di" bpmnElement="LF_collect" isMarkerVisible="true">
+        <dc:Bounds x="545" y="745" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="533" y="721" width="73" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="LF_endCollect_di" bpmnElement="LF_endCollect">
+        <dc:Bounds x="862" y="752" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="843" y="794" width="74" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="LF_sendConfirm_di" bpmnElement="LF_sendConfirm">
+        <dc:Bounds x="720" y="730" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="LF_endNo_di" bpmnElement="LF_endNo">
+        <dc:Bounds x="722" y="852" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="715" y="888" width="51" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_outcome_di" bpmnElement="L_outcome">
+        <dc:Bounds x="1122" y="382" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1147" y="418" width="87" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_L_start_L_fillJoin_di" bpmnElement="Flow_L_start_L_fillJoin">
+        <di:waypoint x="278" y="250" />
+        <di:waypoint x="340" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_L_modify_L_fillJoin_di" bpmnElement="Flow_L_modify_L_fillJoin">
+        <di:waypoint x="1415" y="385" />
+        <di:waypoint x="1415" y="460" />
+        <di:waypoint x="365" y="460" />
+        <di:waypoint x="365" y="275" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="881" y="435" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_L_fillJoin_L_fill_di" bpmnElement="Flow_L_fillJoin_L_fill">
+        <di:waypoint x="390" y="250" />
+        <di:waypoint x="435" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_L_fill_L_submit_di" bpmnElement="Flow_L_fill_L_submit">
+        <di:waypoint x="535" y="250" />
+        <di:waypoint x="570" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_L_submit_L_join_di" bpmnElement="Flow_L_submit_L_join">
+        <di:waypoint x="670" y="250" />
+        <di:waypoint x="715" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_L_sendChoice_L_join_di" bpmnElement="Flow_L_sendChoice_L_join">
+        <di:waypoint x="1460" y="210" />
+        <di:waypoint x="1460" y="200" />
+        <di:waypoint x="740" y="200" />
+        <di:waypoint x="740" y="225" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_L_join_L_wait_di" bpmnElement="Flow_L_join_L_wait">
+        <di:waypoint x="765" y="250" />
+        <di:waypoint x="835" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_L_wait_L_rejected_di" bpmnElement="Flow_L_wait_L_rejected">
+        <di:waypoint x="860" y="225" />
+        <di:waypoint x="860" y="150" />
+        <di:waypoint x="1052" y="150" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_L_wait_L_alternatives_di" bpmnElement="Flow_L_wait_L_alternatives">
+        <di:waypoint x="885" y="250" />
+        <di:waypoint x="992" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_L_wait_L_confirmed_di" bpmnElement="Flow_L_wait_L_confirmed">
+        <di:waypoint x="860" y="275" />
+        <di:waypoint x="860" y="360" />
+        <di:waypoint x="947" y="360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_L_rejected_L_endRejected_di" bpmnElement="Flow_L_rejected_L_endRejected">
+        <di:waypoint x="1088" y="150" />
+        <di:waypoint x="1172" y="150" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_L_alternatives_L_choose_di" bpmnElement="Flow_L_alternatives_L_choose">
+        <di:waypoint x="1028" y="250" />
+        <di:waypoint x="1110" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_L_choose_L_chosen_di" bpmnElement="Flow_L_choose_L_chosen">
+        <di:waypoint x="1210" y="250" />
+        <di:waypoint x="1285" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_L_chosen_L_sendChoice_di" bpmnElement="Flow_L_chosen_L_sendChoice">
+        <di:waypoint x="1335" y="250" />
+        <di:waypoint x="1410" y="250" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1364" y="225" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_L_chosen_L_sendDecline_di" bpmnElement="Flow_L_chosen_L_sendDecline">
+        <di:waypoint x="1310" y="225" />
+        <di:waypoint x="1310" y="150" />
+        <di:waypoint x="1560" y="150" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1319" y="178" width="13" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_L_sendDecline_L_endDeclined_di" bpmnElement="Flow_L_sendDecline_L_endDeclined">
+        <di:waypoint x="1660" y="150" />
+        <di:waypoint x="1742" y="150" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_L_confirmed_L_manage_di" bpmnElement="Flow_L_confirmed_L_manage">
+        <di:waypoint x="983" y="360" />
+        <di:waypoint x="1110" y="360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_L_manage_L_sendCancel_di" bpmnElement="Flow_L_manage_L_sendCancel">
+        <di:waypoint x="1210" y="360" />
+        <di:waypoint x="1260" y="360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_L_sendCancel_L_modify_di" bpmnElement="Flow_L_sendCancel_L_modify">
+        <di:waypoint x="1360" y="360" />
+        <di:waypoint x="1390" y="360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_L_modify_L_endCancelled_di" bpmnElement="Flow_L_modify_L_endCancelled">
+        <di:waypoint x="1440" y="360" />
+        <di:waypoint x="1532" y="360" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1493" y="335" width="13" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_L_outcome_L_ready_di" bpmnElement="Flow_L_outcome_L_ready">
+        <di:waypoint x="1140" y="418" />
+        <di:waypoint x="1140" y="560" />
+        <di:waypoint x="1360" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_L_ready_L_endReady_di" bpmnElement="Flow_L_ready_L_endReady">
+        <di:waypoint x="1410" y="560" />
+        <di:waypoint x="1532" y="560" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1491" y="535" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_L_ready_L_endNotCleaned_di" bpmnElement="Flow_L_ready_L_endNotCleaned">
+        <di:waypoint x="1385" y="585" />
+        <di:waypoint x="1385" y="650" />
+        <di:waypoint x="1532" y="650" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1493" y="633" width="13" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_LF_start_LF_decide_di" bpmnElement="Flow_LF_start_LF_decide">
+        <di:waypoint x="328" y="770" />
+        <di:waypoint x="390" y="770" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_LF_decide_LF_collect_di" bpmnElement="Flow_LF_decide_LF_collect">
+        <di:waypoint x="490" y="770" />
+        <di:waypoint x="545" y="770" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_LF_collect_LF_sendConfirm_di" bpmnElement="Flow_LF_collect_LF_sendConfirm">
+        <di:waypoint x="595" y="770" />
+        <di:waypoint x="720" y="770" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="681" y="745" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_LF_collect_LF_endNo_di" bpmnElement="Flow_LF_collect_LF_endNo">
+        <di:waypoint x="570" y="795" />
+        <di:waypoint x="570" y="870" />
+        <di:waypoint x="722" y="870" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="688" y="843" width="13" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_LF_sendConfirm_LF_endCollect_di" bpmnElement="Flow_LF_sendConfirm_LF_endCollect">
+        <di:waypoint x="820" y="770" />
+        <di:waypoint x="862" y="770" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Participant_RoomBookingOffice_di" bpmnElement="Participant_RoomBookingOffice" isHorizontal="true">
+        <dc:Bounds x="160" y="1030" width="4250" height="1120" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_start_di" bpmnElement="O_start">
+        <dc:Bounds x="602" y="1412" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="580" y="1448" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_join_di" bpmnElement="O_join" isMarkerVisible="true">
+        <dc:Bounds x="715" y="1405" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_check_di" bpmnElement="O_check">
+        <dc:Bounds x="825" y="1390" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_calendar_di" bpmnElement="O_calendar">
+        <dc:Bounds x="850" y="1165" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="832" y="1215" width="86" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_available_di" bpmnElement="O_available" isMarkerVisible="true">
+        <dc:Bounds x="985" y="1405" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="969" y="1455" width="82" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_search_di" bpmnElement="O_search">
+        <dc:Bounds x="1410" y="1250" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_found_di" bpmnElement="O_found" isMarkerVisible="true">
+        <dc:Bounds x="1585" y="1265" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1581" y="1315" width="69" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_sendRejected_di" bpmnElement="O_sendRejected">
+        <dc:Bounds x="1860" y="1050" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_endRejected_di" bpmnElement="O_endRejected">
+        <dc:Bounds x="2002" y="1072" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1979" y="1108" width="82" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_sendAlternatives_di" bpmnElement="O_sendAlternatives">
+        <dc:Bounds x="1710" y="1250" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_waitChoice_di" bpmnElement="O_waitChoice">
+        <dc:Bounds x="1885" y="1265" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_choiceReceived_di" bpmnElement="O_choiceReceived">
+        <dc:Bounds x="2042" y="1272" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2087.5" y="1276" width="65" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_declined_di" bpmnElement="O_declined">
+        <dc:Bounds x="2162" y="1172" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2151" y="1208" width="69" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_endDeclined_di" bpmnElement="O_endDeclined">
+        <dc:Bounds x="2282" y="1172" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2275" y="1208" width="50" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_register_di" bpmnElement="O_register">
+        <dc:Bounds x="1110" y="1390" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_sendConfirmation_di" bpmnElement="O_sendConfirmation">
+        <dc:Bounds x="1290" y="1390" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_sendOutcome_di" bpmnElement="O_sendOutcome">
+        <dc:Bounds x="3870" y="1390" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_end_di" bpmnElement="O_end">
+        <dc:Bounds x="4022" y="1412" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3999" y="1448" width="82" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="F_start_di" bpmnElement="F_start">
+        <dc:Bounds x="292" y="1972" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="278" y="2008" width="64" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="F_identify_di" bpmnElement="F_identify">
+        <dc:Bounds x="370" y="1950" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="F_notify_di" bpmnElement="F_notify">
+        <dc:Bounds x="510" y="1950" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="F_wait_di" bpmnElement="F_wait">
+        <dc:Bounds x="655" y="1965" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="F_collected_di" bpmnElement="F_collected">
+        <dc:Bounds x="777" y="1972" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="708" y="1936" width="65" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="F_timer_di" bpmnElement="F_timer">
+        <dc:Bounds x="777" y="2072" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="753" y="2108" width="84" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="F_handOver_di" bpmnElement="F_handOver">
+        <dc:Bounds x="870" y="1950" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="F_endReturned_di" bpmnElement="F_endReturned">
+        <dc:Bounds x="1022" y="1972" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1002" y="2008" width="76" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="F_lostFound_di" bpmnElement="F_lostFound">
+        <dc:Bounds x="870" y="2050" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="F_endLost_di" bpmnElement="F_endLost">
+        <dc:Bounds x="1022" y="2072" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="998" y="2108" width="85" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_preparation_di" bpmnElement="O_preparation" isExpanded="true">
+        <dc:Bounds x="1462" y="1340" width="2336" height="398" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_start_di" bpmnElement="S_start">
+        <dc:Bounds x="1502" y="1412" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_window_di" bpmnElement="S_window">
+        <dc:Bounds x="1590" y="1390" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_sendRouteReq_di" bpmnElement="S_sendRouteReq">
+        <dc:Bounds x="1740" y="1390" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_routeResult_di" bpmnElement="S_routeResult">
+        <dc:Bounds x="1890" y="1390" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_program_di" bpmnElement="S_program">
+        <dc:Bounds x="2040" y="1390" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_possible_di" bpmnElement="S_possible" isMarkerVisible="true">
+        <dc:Bounds x="2215" y="1405" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2217" y="1376" width="47" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_notCleaned_di" bpmnElement="S_notCleaned">
+        <dc:Bounds x="2265" y="1510" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_endNotCleaned_di" bpmnElement="S_endNotCleaned">
+        <dc:Bounds x="2297" y="1652" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2270" y="1688" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_sendAir_di" bpmnElement="S_sendAir">
+        <dc:Bounds x="2340" y="1390" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_sendOrder_di" bpmnElement="S_sendOrder">
+        <dc:Bounds x="2490" y="1390" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_split_di" bpmnElement="S_split">
+        <dc:Bounds x="2665" y="1405" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_cleaningDone_di" bpmnElement="S_cleaningDone">
+        <dc:Bounds x="2790" y="1390" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_airResult_di" bpmnElement="S_airResult">
+        <dc:Bounds x="2865" y="1510" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_sync_di" bpmnElement="S_sync">
+        <dc:Bounds x="2965" y="1405" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_airOk_di" bpmnElement="S_airOk" isMarkerVisible="true">
+        <dc:Bounds x="3115" y="1405" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3103" y="1455" width="74" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_warning_di" bpmnElement="S_warning">
+        <dc:Bounds x="3240" y="1510" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_merge_di" bpmnElement="S_merge" isMarkerVisible="true">
+        <dc:Bounds x="3415" y="1405" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_ready_di" bpmnElement="S_ready">
+        <dc:Bounds x="3540" y="1390" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_endReady_di" bpmnElement="S_endReady">
+        <dc:Bounds x="3722" y="1412" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3710" y="1448" width="60" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_S_start_S_window_di" bpmnElement="Flow_S_start_S_window">
+        <di:waypoint x="1538" y="1430" />
+        <di:waypoint x="1590" y="1430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_window_S_sendRouteReq_di" bpmnElement="Flow_S_window_S_sendRouteReq">
+        <di:waypoint x="1690" y="1430" />
+        <di:waypoint x="1740" y="1430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_sendRouteReq_S_routeResult_di" bpmnElement="Flow_S_sendRouteReq_S_routeResult">
+        <di:waypoint x="1840" y="1430" />
+        <di:waypoint x="1890" y="1430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_routeResult_S_program_di" bpmnElement="Flow_S_routeResult_S_program">
+        <di:waypoint x="1990" y="1430" />
+        <di:waypoint x="2040" y="1430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_program_S_possible_di" bpmnElement="Flow_S_program_S_possible">
+        <di:waypoint x="2140" y="1430" />
+        <di:waypoint x="2215" y="1430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_possible_S_sendAir_di" bpmnElement="Flow_S_possible_S_sendAir">
+        <di:waypoint x="2265" y="1430" />
+        <di:waypoint x="2340" y="1430" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2294" y="1405" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_possible_S_notCleaned_di" bpmnElement="Flow_S_possible_S_notCleaned">
+        <di:waypoint x="2240" y="1455" />
+        <di:waypoint x="2240" y="1550" />
+        <di:waypoint x="2265" y="1550" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2249" y="1493" width="13" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_notCleaned_S_endNotCleaned_di" bpmnElement="Flow_S_notCleaned_S_endNotCleaned">
+        <di:waypoint x="2315" y="1590" />
+        <di:waypoint x="2315" y="1652" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_sendAir_S_sendOrder_di" bpmnElement="Flow_S_sendAir_S_sendOrder">
+        <di:waypoint x="2440" y="1430" />
+        <di:waypoint x="2490" y="1430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_sendOrder_S_split_di" bpmnElement="Flow_S_sendOrder_S_split">
+        <di:waypoint x="2590" y="1430" />
+        <di:waypoint x="2665" y="1430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_split_S_cleaningDone_di" bpmnElement="Flow_S_split_S_cleaningDone">
+        <di:waypoint x="2715" y="1430" />
+        <di:waypoint x="2790" y="1430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_split_S_airResult_di" bpmnElement="Flow_S_split_S_airResult">
+        <di:waypoint x="2690" y="1455" />
+        <di:waypoint x="2690" y="1550" />
+        <di:waypoint x="2865" y="1550" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_cleaningDone_S_sync_di" bpmnElement="Flow_S_cleaningDone_S_sync">
+        <di:waypoint x="2890" y="1430" />
+        <di:waypoint x="2965" y="1430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_airResult_S_sync_di" bpmnElement="Flow_S_airResult_S_sync">
+        <di:waypoint x="2965" y="1550" />
+        <di:waypoint x="2990" y="1550" />
+        <di:waypoint x="2990" y="1455" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_sync_S_airOk_di" bpmnElement="Flow_S_sync_S_airOk">
+        <di:waypoint x="3015" y="1430" />
+        <di:waypoint x="3115" y="1430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_airOk_S_merge_di" bpmnElement="Flow_S_airOk_S_merge">
+        <di:waypoint x="3165" y="1430" />
+        <di:waypoint x="3415" y="1430" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3281" y="1405" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_airOk_S_warning_di" bpmnElement="Flow_S_airOk_S_warning">
+        <di:waypoint x="3140" y="1455" />
+        <di:waypoint x="3140" y="1550" />
+        <di:waypoint x="3240" y="1550" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3149" y="1493" width="13" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_warning_S_merge_di" bpmnElement="Flow_S_warning_S_merge">
+        <di:waypoint x="3340" y="1550" />
+        <di:waypoint x="3440" y="1550" />
+        <di:waypoint x="3440" y="1455" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_merge_S_ready_di" bpmnElement="Flow_S_merge_S_ready">
+        <di:waypoint x="3465" y="1430" />
+        <di:waypoint x="3540" y="1430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_ready_S_endReady_di" bpmnElement="Flow_S_ready_S_endReady">
+        <di:waypoint x="3640" y="1430" />
+        <di:waypoint x="3722" y="1430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="O_cancelSub_di" bpmnElement="O_cancelSub" isExpanded="true">
+        <dc:Bounds x="1012" y="1740" width="526" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ES_start_di" bpmnElement="ES_start">
+        <dc:Bounds x="1052" y="1812" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1040" y="1848" width="61" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ES_release_di" bpmnElement="ES_release">
+        <dc:Bounds x="1140" y="1790" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ES_sendCancel_di" bpmnElement="ES_sendCancel">
+        <dc:Bounds x="1300" y="1790" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ES_end_di" bpmnElement="ES_end">
+        <dc:Bounds x="1462" y="1812" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1435" y="1848" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_ES_start_ES_release_di" bpmnElement="Flow_ES_start_ES_release">
+        <di:waypoint x="1088" y="1830" />
+        <di:waypoint x="1140" y="1830" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ES_release_ES_sendCancel_di" bpmnElement="Flow_ES_release_ES_sendCancel">
+        <di:waypoint x="1240" y="1830" />
+        <di:waypoint x="1300" y="1830" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ES_sendCancel_ES_end_di" bpmnElement="Flow_ES_sendCancel_ES_end">
+        <di:waypoint x="1400" y="1830" />
+        <di:waypoint x="1462" y="1830" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_O_start_O_join_di" bpmnElement="Flow_O_start_O_join">
+        <di:waypoint x="638" y="1430" />
+        <di:waypoint x="715" y="1430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_O_choiceReceived_O_join_di" bpmnElement="Flow_O_choiceReceived_O_join">
+        <di:waypoint x="2060" y="1308" />
+        <di:waypoint x="2060" y="1345" />
+        <di:waypoint x="740" y="1345" />
+        <di:waypoint x="740" y="1405" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_O_join_O_check_di" bpmnElement="Flow_O_join_O_check">
+        <di:waypoint x="765" y="1430" />
+        <di:waypoint x="825" y="1430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_O_check_O_available_di" bpmnElement="Flow_O_check_O_available">
+        <di:waypoint x="925" y="1430" />
+        <di:waypoint x="985" y="1430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_O_available_O_search_di" bpmnElement="Flow_O_available_O_search">
+        <di:waypoint x="1010" y="1405" />
+        <di:waypoint x="1010" y="1290" />
+        <di:waypoint x="1410" y="1290" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1014" y="1373" width="31" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_O_available_O_register_di" bpmnElement="Flow_O_available_O_register">
+        <di:waypoint x="1035" y="1430" />
+        <di:waypoint x="1110" y="1430" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1081" y="1405" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_O_search_O_found_di" bpmnElement="Flow_O_search_O_found">
+        <di:waypoint x="1510" y="1290" />
+        <di:waypoint x="1585" y="1290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_O_found_O_sendRejected_di" bpmnElement="Flow_O_found_O_sendRejected">
+        <di:waypoint x="1610" y="1265" />
+        <di:waypoint x="1610" y="1090" />
+        <di:waypoint x="1860" y="1090" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1619" y="1168" width="13" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_O_found_O_sendAlternatives_di" bpmnElement="Flow_O_found_O_sendAlternatives">
+        <di:waypoint x="1635" y="1290" />
+        <di:waypoint x="1710" y="1290" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1664" y="1265" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_O_sendRejected_O_endRejected_di" bpmnElement="Flow_O_sendRejected_O_endRejected">
+        <di:waypoint x="1960" y="1090" />
+        <di:waypoint x="2002" y="1090" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_O_sendAlternatives_O_waitChoice_di" bpmnElement="Flow_O_sendAlternatives_O_waitChoice">
+        <di:waypoint x="1810" y="1290" />
+        <di:waypoint x="1885" y="1290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_O_waitChoice_O_choiceReceived_di" bpmnElement="Flow_O_waitChoice_O_choiceReceived">
+        <di:waypoint x="1935" y="1290" />
+        <di:waypoint x="2042" y="1290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_O_waitChoice_O_declined_di" bpmnElement="Flow_O_waitChoice_O_declined">
+        <di:waypoint x="1910" y="1265" />
+        <di:waypoint x="1910" y="1190" />
+        <di:waypoint x="2162" y="1190" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_O_declined_O_endDeclined_di" bpmnElement="Flow_O_declined_O_endDeclined">
+        <di:waypoint x="2198" y="1190" />
+        <di:waypoint x="2282" y="1190" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_O_register_O_sendConfirmation_di" bpmnElement="Flow_O_register_O_sendConfirmation">
+        <di:waypoint x="1210" y="1430" />
+        <di:waypoint x="1290" y="1430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_O_sendConfirmation_O_preparation_di" bpmnElement="Flow_O_sendConfirmation_O_preparation">
+        <di:waypoint x="1390" y="1430" />
+        <di:waypoint x="1462" y="1430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_O_preparation_O_sendOutcome_di" bpmnElement="Flow_O_preparation_O_sendOutcome">
+        <di:waypoint x="3798" y="1430" />
+        <di:waypoint x="3870" y="1430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_O_sendOutcome_O_end_di" bpmnElement="Flow_O_sendOutcome_O_end">
+        <di:waypoint x="3970" y="1430" />
+        <di:waypoint x="4022" y="1430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_F_start_F_identify_di" bpmnElement="Flow_F_start_F_identify">
+        <di:waypoint x="328" y="1990" />
+        <di:waypoint x="370" y="1990" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_F_identify_F_notify_di" bpmnElement="Flow_F_identify_F_notify">
+        <di:waypoint x="470" y="1990" />
+        <di:waypoint x="510" y="1990" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_F_notify_F_wait_di" bpmnElement="Flow_F_notify_F_wait">
+        <di:waypoint x="610" y="1990" />
+        <di:waypoint x="655" y="1990" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_F_wait_F_collected_di" bpmnElement="Flow_F_wait_F_collected">
+        <di:waypoint x="705" y="1990" />
+        <di:waypoint x="777" y="1990" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_F_wait_F_timer_di" bpmnElement="Flow_F_wait_F_timer">
+        <di:waypoint x="680" y="2015" />
+        <di:waypoint x="680" y="2090" />
+        <di:waypoint x="777" y="2090" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_F_collected_F_handOver_di" bpmnElement="Flow_F_collected_F_handOver">
+        <di:waypoint x="813" y="1990" />
+        <di:waypoint x="870" y="1990" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_F_timer_F_lostFound_di" bpmnElement="Flow_F_timer_F_lostFound">
+        <di:waypoint x="813" y="2090" />
+        <di:waypoint x="870" y="2090" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_F_handOver_F_endReturned_di" bpmnElement="Flow_F_handOver_F_endReturned">
+        <di:waypoint x="970" y="1990" />
+        <di:waypoint x="1022" y="1990" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_F_lostFound_F_endLost_di" bpmnElement="Flow_F_lostFound_F_endLost">
+        <di:waypoint x="970" y="2090" />
+        <di:waypoint x="1022" y="2090" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Participant_CleaningService_di" bpmnElement="Participant_CleaningService" isHorizontal="true">
+        <dc:Bounds x="160" y="2250" width="4250" height="640" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Operator_di" bpmnElement="Lane_Operator" isHorizontal="true">
+        <dc:Bounds x="190" y="2730" width="4220" height="160" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Robot_di" bpmnElement="Lane_Robot" isHorizontal="true">
+        <dc:Bounds x="190" y="2410" width="4220" height="320" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_FleetManager_di" bpmnElement="Lane_FleetManager" isHorizontal="true">
+        <dc:Bounds x="190" y="2250" width="4220" height="160" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="C_start_di" bpmnElement="C_start">
+        <dc:Bounds x="2522" y="2312" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2504" y="2348" width="73" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="C_robotRoute_di" bpmnElement="C_robotRoute" isMarkerVisible="true">
+        <dc:Bounds x="2635" y="2305" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2619" y="2267.5" width="81" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="C_selectRobot_di" bpmnElement="C_selectRobot">
+        <dc:Bounds x="2745" y="2290" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="C_robotAvailable_di" bpmnElement="C_robotAvailable" isMarkerVisible="true">
+        <dc:Bounds x="2905" y="2305" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2889" y="2274" width="82" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="C_departure_di" bpmnElement="C_departure">
+        <dc:Bounds x="3017" y="2482" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2999" y="2518" width="73" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="C_return_di" bpmnElement="C_return">
+        <dc:Bounds x="3878" y="2460" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="C_toHuman_di" bpmnElement="C_toHuman" isMarkerVisible="true">
+        <dc:Bounds x="3902" y="2785" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="C_manual_di" bpmnElement="C_manual">
+        <dc:Bounds x="4012" y="2770" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="C_merge_di" bpmnElement="C_merge" isMarkerVisible="true">
+        <dc:Bounds x="4038" y="2305" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="C_sendDone_di" bpmnElement="C_sendDone">
+        <dc:Bounds x="4140" y="2290" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="C_end_di" bpmnElement="C_end">
+        <dc:Bounds x="4284" y="2312" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4267" y="2348" width="71" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="C_job_di" bpmnElement="C_job" isExpanded="true">
+        <dc:Bounds x="3074" y="2410" width="776" height="290" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="J_start_di" bpmnElement="J_start">
+        <dc:Bounds x="3114" y="2482" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="J_travel_di" bpmnElement="J_travel">
+        <dc:Bounds x="3195" y="2460" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="J_clean_di" bpmnElement="J_clean">
+        <dc:Bounds x="3330" y="2460" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="J_objects_di" bpmnElement="J_objects" isMarkerVisible="true">
+        <dc:Bounds x="3468" y="2475" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3456" y="2443" width="74" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="J_report_di" bpmnElement="J_report">
+        <dc:Bounds x="3548" y="2570" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="J_merge_di" bpmnElement="J_merge" isMarkerVisible="true">
+        <dc:Bounds x="3678" y="2475" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="J_end_di" bpmnElement="J_end">
+        <dc:Bounds x="3774" y="2482" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_J_start_J_travel_di" bpmnElement="Flow_J_start_J_travel">
+        <di:waypoint x="3150" y="2500" />
+        <di:waypoint x="3195" y="2500" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_J_travel_J_clean_di" bpmnElement="Flow_J_travel_J_clean">
+        <di:waypoint x="3295" y="2500" />
+        <di:waypoint x="3330" y="2500" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_J_clean_J_objects_di" bpmnElement="Flow_J_clean_J_objects">
+        <di:waypoint x="3430" y="2500" />
+        <di:waypoint x="3468" y="2500" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_J_objects_J_report_di" bpmnElement="Flow_J_objects_J_report">
+        <di:waypoint x="3492" y="2525" />
+        <di:waypoint x="3492" y="2610" />
+        <di:waypoint x="3548" y="2610" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3498" y="2558" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_J_objects_J_merge_di" bpmnElement="Flow_J_objects_J_merge">
+        <di:waypoint x="3518" y="2500" />
+        <di:waypoint x="3678" y="2500" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3616" y="2475" width="28" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_J_report_J_merge_di" bpmnElement="Flow_J_report_J_merge">
+        <di:waypoint x="3648" y="2610" />
+        <di:waypoint x="3702" y="2610" />
+        <di:waypoint x="3702" y="2525" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_J_merge_J_end_di" bpmnElement="Flow_J_merge_J_end">
+        <di:waypoint x="3728" y="2500" />
+        <di:waypoint x="3774" y="2500" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="C_cancelSub_di" bpmnElement="C_cancelSub" isExpanded="true">
+        <dc:Bounds x="397" y="2420" width="431" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CE_start_di" bpmnElement="CE_start">
+        <dc:Bounds x="437" y="2492" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="425" y="2528" width="61" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CE_recall_di" bpmnElement="CE_recall">
+        <dc:Bounds x="570" y="2470" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CE_end_di" bpmnElement="CE_end">
+        <dc:Bounds x="752" y="2492" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="747" y="2528" width="47" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_CE_start_CE_recall_di" bpmnElement="Flow_CE_start_CE_recall">
+        <di:waypoint x="473" y="2510" />
+        <di:waypoint x="570" y="2510" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CE_recall_CE_end_di" bpmnElement="Flow_CE_recall_CE_end">
+        <di:waypoint x="670" y="2510" />
+        <di:waypoint x="752" y="2510" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="C_timeout_di" bpmnElement="C_timeout">
+        <dc:Bounds x="3346" y="2682" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3336" y="2718" width="57" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="C_failure_di" bpmnElement="C_failure">
+        <dc:Bounds x="3186" y="2682" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3173" y="2718" width="63" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_C_start_C_robotRoute_di" bpmnElement="Flow_C_start_C_robotRoute">
+        <di:waypoint x="2558" y="2330" />
+        <di:waypoint x="2635" y="2330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_C_robotRoute_C_selectRobot_di" bpmnElement="Flow_C_robotRoute_C_selectRobot">
+        <di:waypoint x="2685" y="2330" />
+        <di:waypoint x="2745" y="2330" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2706" y="2305" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_C_robotRoute_C_toHuman_di" bpmnElement="Flow_C_robotRoute_C_toHuman">
+        <di:waypoint x="2660" y="2355" />
+        <di:waypoint x="2660" y="2830" />
+        <di:waypoint x="3902" y="2810" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2669" y="2583" width="13" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_C_selectRobot_C_robotAvailable_di" bpmnElement="Flow_C_selectRobot_C_robotAvailable">
+        <di:waypoint x="2845" y="2330" />
+        <di:waypoint x="2905" y="2330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_C_robotAvailable_C_departure_di" bpmnElement="Flow_C_robotAvailable_C_departure">
+        <di:waypoint x="2955" y="2330" />
+        <di:waypoint x="3035" y="2330" />
+        <di:waypoint x="3035" y="2482" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2986" y="2305" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_C_robotAvailable_C_toHuman_di" bpmnElement="Flow_C_robotAvailable_C_toHuman">
+        <di:waypoint x="2930" y="2355" />
+        <di:waypoint x="2930" y="2810" />
+        <di:waypoint x="3902" y="2810" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2939" y="2573" width="13" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_C_departure_C_job_di" bpmnElement="Flow_C_departure_C_job">
+        <di:waypoint x="3053" y="2500" />
+        <di:waypoint x="3074" y="2500" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_C_job_C_return_di" bpmnElement="Flow_C_job_C_return">
+        <di:waypoint x="3850" y="2500" />
+        <di:waypoint x="3878" y="2500" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_C_return_C_merge_di" bpmnElement="Flow_C_return_C_merge">
+        <di:waypoint x="3928" y="2460" />
+        <di:waypoint x="3928" y="2330" />
+        <di:waypoint x="4038" y="2330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_C_failure_C_toHuman_di" bpmnElement="Flow_C_failure_C_toHuman">
+        <di:waypoint x="3204" y="2718" />
+        <di:waypoint x="3204" y="2750" />
+        <di:waypoint x="3928" y="2750" />
+        <di:waypoint x="3928" y="2785" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_C_timeout_C_toHuman_di" bpmnElement="Flow_C_timeout_C_toHuman">
+        <di:waypoint x="3364" y="2718" />
+        <di:waypoint x="3364" y="2760" />
+        <di:waypoint x="3928" y="2760" />
+        <di:waypoint x="3928" y="2785" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_C_toHuman_C_manual_di" bpmnElement="Flow_C_toHuman_C_manual">
+        <di:waypoint x="3952" y="2810" />
+        <di:waypoint x="4012" y="2810" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_C_manual_C_merge_di" bpmnElement="Flow_C_manual_C_merge">
+        <di:waypoint x="4062" y="2770" />
+        <di:waypoint x="4062" y="2355" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_C_merge_C_sendDone_di" bpmnElement="Flow_C_merge_C_sendDone">
+        <di:waypoint x="4088" y="2330" />
+        <di:waypoint x="4140" y="2330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_C_sendDone_C_end_di" bpmnElement="Flow_C_sendDone_C_end">
+        <di:waypoint x="4240" y="2330" />
+        <di:waypoint x="4284" y="2330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Participant_BuildingManagement_di" bpmnElement="Participant_BuildingManagement" isHorizontal="true">
+        <dc:Bounds x="160" y="2990" width="4250" height="500" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Air_di" bpmnElement="Lane_Air" isHorizontal="true">
+        <dc:Bounds x="190" y="3210" width="4220" height="280" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Access_di" bpmnElement="Lane_Access" isHorizontal="true">
+        <dc:Bounds x="190" y="2990" width="4220" height="220" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_routeStart_di" bpmnElement="B_routeStart">
+        <dc:Bounds x="1772" y="3112" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1759" y="3148" width="62" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_access_di" bpmnElement="B_access">
+        <dc:Bounds x="1890" y="3090" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_map_di" bpmnElement="B_map">
+        <dc:Bounds x="1990" y="3010" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1982" y="3060" width="66" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_route_di" bpmnElement="B_route">
+        <dc:Bounds x="2040" y="3090" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_sendRoute_di" bpmnElement="B_sendRoute">
+        <dc:Bounds x="2190" y="3090" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_routeEnd_di" bpmnElement="B_routeEnd">
+        <dc:Bounds x="2327" y="3112" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2301" y="3148" width="89" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_airStart_di" bpmnElement="B_airStart">
+        <dc:Bounds x="2372" y="3272" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2356" y="3308" width="68" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_waitStart_di" bpmnElement="B_waitStart">
+        <dc:Bounds x="2522" y="3272" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2506" y="3308" width="68" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_measure_di" bpmnElement="B_measure">
+        <dc:Bounds x="2640" y="3250" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_airGood_di" bpmnElement="B_airGood" isMarkerVisible="true">
+        <dc:Bounds x="2815" y="3265" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2799" y="3233" width="82" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_uvOn_di" bpmnElement="B_uvOn">
+        <dc:Bounds x="2940" y="3370" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_deadline_di" bpmnElement="B_deadline">
+        <dc:Bounds x="3122" y="3392" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3097" y="3356" width="85" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_uvOff_di" bpmnElement="B_uvOff">
+        <dc:Bounds x="3240" y="3370" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_finalMeasure_di" bpmnElement="B_finalMeasure">
+        <dc:Bounds x="3390" y="3370" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_merge_di" bpmnElement="B_merge" isMarkerVisible="true">
+        <dc:Bounds x="3565" y="3265" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_sendAir_di" bpmnElement="B_sendAir">
+        <dc:Bounds x="3690" y="3250" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_airEnd_di" bpmnElement="B_airEnd">
+        <dc:Bounds x="3842" y="3272" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3824" y="3315" width="91" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_cancelSub_di" bpmnElement="B_cancelSub" isExpanded="true">
+        <dc:Bounds x="397" y="3260" width="431" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BE_start_di" bpmnElement="BE_start">
+        <dc:Bounds x="437" y="3332" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="425" y="3368" width="61" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BE_stop_di" bpmnElement="BE_stop">
+        <dc:Bounds x="570" y="3310" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BE_end_di" bpmnElement="BE_end">
+        <dc:Bounds x="752" y="3332" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="739" y="3368" width="63" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_BE_start_BE_stop_di" bpmnElement="Flow_BE_start_BE_stop">
+        <di:waypoint x="473" y="3350" />
+        <di:waypoint x="570" y="3350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_BE_stop_BE_end_di" bpmnElement="Flow_BE_stop_BE_end">
+        <di:waypoint x="670" y="3350" />
+        <di:waypoint x="752" y="3350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_B_routeStart_B_access_di" bpmnElement="Flow_B_routeStart_B_access">
+        <di:waypoint x="1808" y="3130" />
+        <di:waypoint x="1890" y="3130" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_B_access_B_route_di" bpmnElement="Flow_B_access_B_route">
+        <di:waypoint x="1990" y="3130" />
+        <di:waypoint x="2040" y="3130" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_B_route_B_sendRoute_di" bpmnElement="Flow_B_route_B_sendRoute">
+        <di:waypoint x="2140" y="3130" />
+        <di:waypoint x="2190" y="3130" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_B_sendRoute_B_routeEnd_di" bpmnElement="Flow_B_sendRoute_B_routeEnd">
+        <di:waypoint x="2290" y="3130" />
+        <di:waypoint x="2327" y="3130" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_B_airStart_B_waitStart_di" bpmnElement="Flow_B_airStart_B_waitStart">
+        <di:waypoint x="2408" y="3290" />
+        <di:waypoint x="2522" y="3290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_B_waitStart_B_measure_di" bpmnElement="Flow_B_waitStart_B_measure">
+        <di:waypoint x="2558" y="3290" />
+        <di:waypoint x="2640" y="3290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_B_measure_B_airGood_di" bpmnElement="Flow_B_measure_B_airGood">
+        <di:waypoint x="2740" y="3290" />
+        <di:waypoint x="2815" y="3290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_B_airGood_B_merge_di" bpmnElement="Flow_B_airGood_B_merge">
+        <di:waypoint x="2865" y="3290" />
+        <di:waypoint x="3565" y="3290" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3206" y="3265" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_B_airGood_B_uvOn_di" bpmnElement="Flow_B_airGood_B_uvOn">
+        <di:waypoint x="2840" y="3315" />
+        <di:waypoint x="2840" y="3410" />
+        <di:waypoint x="2940" y="3410" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2849" y="3353" width="13" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_B_uvOn_B_deadline_di" bpmnElement="Flow_B_uvOn_B_deadline">
+        <di:waypoint x="3040" y="3410" />
+        <di:waypoint x="3122" y="3410" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_B_deadline_B_uvOff_di" bpmnElement="Flow_B_deadline_B_uvOff">
+        <di:waypoint x="3158" y="3410" />
+        <di:waypoint x="3240" y="3410" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_B_uvOff_B_finalMeasure_di" bpmnElement="Flow_B_uvOff_B_finalMeasure">
+        <di:waypoint x="3340" y="3410" />
+        <di:waypoint x="3390" y="3410" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_B_finalMeasure_B_merge_di" bpmnElement="Flow_B_finalMeasure_B_merge">
+        <di:waypoint x="3490" y="3410" />
+        <di:waypoint x="3590" y="3410" />
+        <di:waypoint x="3590" y="3315" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_B_merge_B_sendAir_di" bpmnElement="Flow_B_merge_B_sendAir">
+        <di:waypoint x="3615" y="3290" />
+        <di:waypoint x="3690" y="3290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_B_sendAir_B_airEnd_di" bpmnElement="Flow_B_sendAir_B_airEnd">
+        <di:waypoint x="3790" y="3290" />
+        <di:waypoint x="3842" y="3290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_01_di" bpmnElement="MsgFlow_01">
+        <di:waypoint x="639" y="290" />
+        <di:waypoint x="620" y="1412" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="630" y="1053" width="79" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_02_di" bpmnElement="MsgFlow_02">
+        <di:waypoint x="1910" y="1050" />
+        <di:waypoint x="1910" y="945" />
+        <di:waypoint x="1070" y="945" />
+        <di:waypoint x="1070" y="168" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1450" y="920" width="81" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_03_di" bpmnElement="MsgFlow_03">
+        <di:waypoint x="1760" y="1250" />
+        <di:waypoint x="1760" y="953" />
+        <di:waypoint x="1010" y="953" />
+        <di:waypoint x="1010" y="268" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1343" y="928" width="85" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_04_di" bpmnElement="MsgFlow_04">
+        <di:waypoint x="1460" y="290" />
+        <di:waypoint x="1460" y="1015" />
+        <di:waypoint x="2060" y="1015" />
+        <di:waypoint x="2060" y="1272" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1730" y="990" width="60" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_05_di" bpmnElement="MsgFlow_05">
+        <di:waypoint x="1610" y="190" />
+        <di:waypoint x="1610" y="1007" />
+        <di:waypoint x="2180" y="1007" />
+        <di:waypoint x="2180" y="1172" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1867" y="982" width="83" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_06_di" bpmnElement="MsgFlow_06">
+        <di:waypoint x="1340" y="1390" />
+        <di:waypoint x="1340" y="961" />
+        <di:waypoint x="965" y="961" />
+        <di:waypoint x="965" y="378" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1123" y="936" width="60" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_07_di" bpmnElement="MsgFlow_07">
+        <di:waypoint x="1310" y="400" />
+        <di:waypoint x="1310" y="999" />
+        <di:waypoint x="1070" y="999" />
+        <di:waypoint x="1070" y="1812" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1161" y="974" width="59" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_18_di" bpmnElement="MsgFlow_18">
+        <di:waypoint x="560" y="1950" />
+        <di:waypoint x="560" y="977" />
+        <di:waypoint x="310" y="977" />
+        <di:waypoint x="310" y="788" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="405" y="952" width="60" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_19_di" bpmnElement="MsgFlow_19">
+        <di:waypoint x="795" y="810" />
+        <di:waypoint x="795" y="1972" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="805" y="1046" width="49" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_08_di" bpmnElement="MsgFlow_08">
+        <di:waypoint x="3920" y="1390" />
+        <di:waypoint x="3920" y="969" />
+        <di:waypoint x="1126" y="969" />
+        <di:waypoint x="1126" y="410" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2495" y="944" width="75" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataAssoc_O_calendar_O_check_di" bpmnElement="DataAssoc_O_calendar_O_check">
+        <di:waypoint x="875" y="1215" />
+        <di:waypoint x="875" y="1390" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataAssoc_O_register_O_calendar_di" bpmnElement="DataAssoc_O_register_O_calendar">
+        <di:waypoint x="1160" y="1390" />
+        <di:waypoint x="875" y="1215" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_09_di" bpmnElement="MsgFlow_09">
+        <di:waypoint x="1790" y="1470" />
+        <di:waypoint x="1790" y="3112" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1777" y="2281" width="57" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_10_di" bpmnElement="MsgFlow_10">
+        <di:waypoint x="2240" y="3090" />
+        <di:waypoint x="2240" y="2165" />
+        <di:waypoint x="1940" y="2165" />
+        <di:waypoint x="1940" y="1470" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2047" y="2140" width="87" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_12_di" bpmnElement="MsgFlow_12">
+        <di:waypoint x="2390" y="1470" />
+        <di:waypoint x="2390" y="3272" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2372" y="2361" width="67" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_11_di" bpmnElement="MsgFlow_11">
+        <di:waypoint x="2540" y="1470" />
+        <di:waypoint x="2540" y="2312" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2520" y="1881" width="70" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_13_di" bpmnElement="MsgFlow_13">
+        <di:waypoint x="4190" y="2290" />
+        <di:waypoint x="4190" y="2173" />
+        <di:waypoint x="2820" y="2173" />
+        <di:waypoint x="2820" y="1470" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3480" y="2148" width="51" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_14_di" bpmnElement="MsgFlow_14">
+        <di:waypoint x="3740" y="3250" />
+        <di:waypoint x="3740" y="2970" />
+        <di:waypoint x="2460" y="2970" />
+        <di:waypoint x="2460" y="2181" />
+        <di:waypoint x="2915" y="2181" />
+        <di:waypoint x="2915" y="1590" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2444" y="2566" width="62" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_15_di" bpmnElement="MsgFlow_15">
+        <di:waypoint x="1350" y="1870" />
+        <di:waypoint x="1350" y="2235" />
+        <di:waypoint x="455" y="2235" />
+        <di:waypoint x="455" y="2492" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="875" y="2210" width="56" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_16_di" bpmnElement="MsgFlow_16">
+        <di:waypoint x="1350" y="1870" />
+        <di:waypoint x="1350" y="2975" />
+        <di:waypoint x="455" y="2975" />
+        <di:waypoint x="455" y="3332" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="875" y="2950" width="56" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_17_di" bpmnElement="MsgFlow_17">
+        <di:waypoint x="3598" y="2570" />
+        <di:waypoint x="3598" y="2189" />
+        <di:waypoint x="310" y="2189" />
+        <di:waypoint x="310" y="2008" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1924" y="2164" width="60" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataAssoc_B_map_B_access_di" bpmnElement="DataAssoc_B_map_B_access">
+        <di:waypoint x="2015" y="3060" />
+        <di:waypoint x="1940" y="3090" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataAssoc_B_map_B_route_di" bpmnElement="DataAssoc_B_map_B_route">
+        <di:waypoint x="2015" y="3060" />
+        <di:waypoint x="2090" y="3090" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
