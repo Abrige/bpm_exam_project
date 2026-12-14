@@ -12,4 +12,6 @@ Quando la pulizia e il ricircolo sono terminati, il robot torna alla sua base e 
 
 In qualsiasi momento il docente può cancellare o modificare la prenotazione: la pulizia in corso viene annullata, il robot torna alla base e, in caso di modifica, la richiesta viene rielaborata da capo.
 
+Durante la pulizia il robot trova grazie alla sua telecamera degli oggetti lasciati nelle aule stesse, il sistema lo registra e viene avvisato l’ufficio gestione aule che si occupa di contattare il docente che aveva prenotato l’aula in quell’orario e l’oggetto viene “ritirato” o comunque messo da parte (ex: in oggetti smarriti)
+
 Per il BPMN, i pool coinvolti sono: Docente, Ufficio gestione aule (sistema di prenotazione), Servizio pulizia robotizzata (robot e operatori umani) e Gestione edificio (sensori, UV e accessi). Il punto in cui il tempo disponibile cambia il programma di pulizia diventa un gateway esclusivo, con un ramo per la pulizia standard e uno per quella breve.
