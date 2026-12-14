@@ -68,6 +68,11 @@ export function worker(org: string, jobType: string, handler: Handler, jobTimeou
         const result = await handler(job.variables, (job.customHeaders ?? {}) as Record<string, string>, job);
         return await job.complete(result ?? {});
       } catch (e) {
+        if (String((e as Error)?.message ?? e).includes("NOT_FOUND")) {
+          // the activity was interrupted meanwhile (cancellation, recall, timeout): nothing to do
+          log(org, `${jobType}: job no longer active (activity interrupted)`);
+          return job.ignore();
+        }
         if (e instanceof IgnoreJob) {
           log(org, `${jobType}: no answer sent (${e.message})`);
           return job.ignore();

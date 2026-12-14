@@ -24,21 +24,22 @@ export function registerOfficeWorkers() {
     return { roomAvailable, roomLabel: roomLabel(v.roomId) };
   });
 
-  worker(ORG, "search-alternative-rooms", (v) => {
-    const { start, end } = slot(v);
+  // Candidate rooms: same site, enough seats. Each one is then checked by a multi-instance task.
+  worker(ORG, "find-candidate-rooms", (v) => {
     const site = siteOf(v.roomId);
-    const free = Object.values(ROOMS)
+    const candidateRooms = Object.values(ROOMS)
       .filter((r) => r.id !== v.roomId && siteOf(r.id) === site && r.capacity >= Number(v.attendees ?? 0))
-      .filter((r) => !overlaps(r.id, start, end, v.bookingId))
-      .map((r) => ({ label: roomLabel(r.id), value: r.id }));
-    log(ORG, `${v.bookingId}: ${free.length} alternative room(s) in the same site`);
-    const alternativeRooms = free.length ? [...free, { label: "None of these: withdraw the request", value: "NONE" }] : [];
-    return {
-      alternativesFound: free.length > 0,
-      alternativeRooms,
-      choiceDeadline: CHOICE_DEADLINE,
-      rejectionReason: free.length ? null : "No free room with enough seats in the same site",
-    };
+      .map((r) => r.id);
+    log(ORG, `${v.bookingId}: ${candidateRooms.length} candidate room(s) in site ${site}: ${candidateRooms.join(", ")}`);
+    return { candidateRooms, choiceDeadline: CHOICE_DEADLINE };
+  });
+
+  // Multi-instance: one job per candidate room (variable candidateRoom), run in parallel.
+  worker(ORG, "check-candidate-room", (v) => {
+    const { start, end } = slot(v);
+    const conflict = overlaps(v.candidateRoom, start, end, v.bookingId);
+    log(ORG, `${v.bookingId}: candidate ${v.candidateRoom} ${conflict ? "busy" : "free"}`);
+    return { candidateResult: { roomId: v.candidateRoom, label: roomLabel(v.candidateRoom), free: !conflict } };
   });
 
   worker(ORG, "register-booking", (v) => {

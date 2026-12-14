@@ -17,7 +17,7 @@ The full scenario (in Italian) is in [`exam_description`](exam_description).
 
 | Requirement | Where |
 |---|---|
-| **R1** At least 3 pools with a human, a robot and a software system | 4 pools: *Lecturer* (human), *Room Booking Office* (software platform), *Robotic Cleaning Service* (fleet manager, robots and human operators), *Building Management* (access control, sensors and UV module) |
+| **R1** At least 3 pools with a human, a robot and a software system | 5 pools: *Lecturer* (human), *Room Booking Office* (software platform), *Cleaning Robot* (robot), *Cleaning Service* (fleet manager software and human cleaning operators), *Building Management* (access control, sensors and UV module) |
 | **R2** Modelling, verification, initial and checked versions | [`smart_campus_initial.bpmn`](smart_campus_initial.bpmn), [`smart_campus_checked.bpmn`](smart_campus_checked.bpmn), [`verification/`](verification/) |
 | **R3** Execution on Camunda with software, robots and external services | [`camunda/`](camunda/) (executable model, DMN, forms) and [`workers/`](workers/) (job workers) |
 | **R4** Flexibility and spatial dimension | Alternative rooms, consecutive lessons, access restrictions and alternative routes, human fallback, robot failure and timeout, cancellation and modification, air treatment. The campus map (sites, buildings, floors, elevators, distances) is in [`workers/src/campus.ts`](workers/src/campus.ts) |
@@ -47,7 +47,8 @@ The full scenario (in Italian) is in [`exam_description`](exam_description).
 │       ├── campus.ts                campus map, robots, cleaning times
 │       ├── common/                  generic worker that sends messages between pools
 │       ├── office/                  Room Booking Office: calendar, availability, alternatives, timing
-│       ├── cleaning/                Robotic Cleaning Service: robot selection, travel, cleaning, failures
+│       ├── cleaning/                Cleaning Service: fleet manager (robot status, assignment, recall, cancellation)
+│       ├── robot/                   Cleaning Robot: travel, cleaning, failures, return to base
 │       └── building/                Building Management: access, robot route, air quality, UV
 └── prima_bozza/                     first drafts (not used)
 ```
@@ -55,6 +56,11 @@ The full scenario (in Italian) is in [`exam_description`](exam_description).
 ## How it works
 
 Each pool is a separate process on Camunda. The pools communicate with messages that carry the booking id as correlation key, so many bookings can run at the same time.
+
+Multi-instance:
+- *Lecturer* and *Cleaning Robot* are multi-instance pools (participant multiplicity): there are many lecturers and many robots. In Camunda every booking starts its own Lecturer instance, and every cleaning job starts its own Cleaning Robot instance.
+- *Check candidate room availability* (Office) is a parallel multi-instance task, run once for each candidate room of the site when the requested room is busy.
+- *Check robot status* (Cleaning Service) is a parallel multi-instance task, run once for each robot of the site before the best robot is assigned.
 
 | Element in the model | Executed by |
 |---|---|
@@ -96,7 +102,7 @@ npm run start-booking -- --room A1-201 --in 40
 Then:
 1. Open **Tasklist** (http://localhost:8080/tasklist) and submit the *Fill in booking request* task, which is already filled in.
 2. Complete the other user tasks as they appear.
-3. Follow the four processes in **Operate** (http://localhost:8080/operate).
+3. Follow the five processes in **Operate** (http://localhost:8080/operate).
 4. The workers terminal logs what each participant does.
 
 Options of `start-booking`:
@@ -131,7 +137,7 @@ npm run start-booking -- --room A2-101 --in 40 --sim objectFound    # forgotten 
 npm run scenarios
 ```
 
-This command runs the 15 scenarios of [`verification/execution_tests.md`](verification/execution_tests.md) in parallel. It starts its own workers, so stop `npm run workers` first. The script completes the user tasks itself and, at the end, checks in Camunda which elements each process instance went through. It prints PASS or FAIL for each scenario.
+This command runs the 16 scenarios of [`verification/execution_tests.md`](verification/execution_tests.md) in parallel. It starts its own workers, so stop `npm run workers` first. The script completes the user tasks itself and, at the end, checks in Camunda which elements each process instance went through. It prints PASS or FAIL for each scenario.
 
 ### Structural verification of a model
 

@@ -13,9 +13,10 @@ import { registerCleaningWorkers } from "./cleaning/cleaning.js";
 import { registerPublishMessage } from "./common/publish-message.js";
 import { seededAt } from "./office/calendar.js";
 import { registerOfficeWorkers } from "./office/office.js";
+import { registerRobotWorkers } from "./robot/robot.js";
 import { client, sleep } from "./util.js";
 
-const PROCESSES = ["Process_Lecturer", "Process_RoomBookingOffice", "Process_RoboticCleaningService", "Process_BuildingManagement"];
+const PROCESSES = ["Process_Lecturer", "Process_RoomBookingOffice", "Process_CleaningService", "Process_CleaningRobot", "Process_BuildingManagement"];
 const NOW = { consistency: { waitUpToMs: 0 } } as any;
 const json = (v: unknown) => JSON.stringify(v);
 
@@ -113,7 +114,7 @@ const scenarios: Scenario[] = [
   {
     id: "S01", title: "Room free, robot cleans (standard), poor air after a crowded lesson -> UV recirculation",
     run: async (c) => { await book(c, { roomId: "A1-201", inMin: 40 }); },
-    expect: ["O_register", "S_program", "C_departure", "J_clean", "C_return", "B_uvOn", "B_deadline", "B_uvOff", "S_ready", "L_outcome", "L_endReady"],
+    expect: ["O_register", "S_program", "C_fleet", "C_robotStatus", "C_selectRobot", "C_departure", "C_sendJob", "R_travel", "R_clean", "R_sendReport", "C_jobOk", "R_return", "B_uvOn", "B_deadline", "B_uvOff", "S_ready", "L_outcome", "L_endReady"],
     absent: ["C_manual", "S_warning"],
   },
   {
@@ -124,7 +125,7 @@ const scenarios: Scenario[] = [
       await completeTask("LF_decide", byRoom("A2-101"), { willCollect: false });
       await completeTask("F_lostFound", byBooking(id), { storageLocation: "Lost and found desk, building A1" });
     },
-    expect: ["O_search", "O_sendAlternatives", "L_choose", "O_choiceReceived", "O_register", "J_report", "F_identify", "LF_sendAnswer", "F_answer", "F_lostFound", "F_endLost", "L_endReady"],
+    expect: ["O_candidates", "O_checkCandidate", "O_sendAlternatives", "L_choose", "O_choiceReceived", "O_register", "R_report", "F_identify", "LF_sendAnswer", "F_answer", "F_lostFound", "F_endLost", "L_endReady"],
     absent: ["F_handOver", "F_timer"],
   },
   {
@@ -146,13 +147,13 @@ const scenarios: Scenario[] = [
   {
     id: "S05", title: "No room with enough seats in the site -> booking rejected",
     run: async (c) => { await book(c, { roomId: "A1-101", inMin: 25, attendees: 500 }); },
-    expect: ["O_search", "O_sendRejected", "O_endRejected", "L_rejected", "L_endRejected"],
+    expect: ["O_candidates", "O_sendRejected", "O_endRejected", "L_rejected", "L_endRejected"],
     absent: ["O_sendAlternatives", "O_register"],
   },
   {
     id: "S06", title: "Consecutive lessons -> short cleaning program",
     run: async (c) => { await book(c, { roomId: "A1-102", inMin: 33 }); },
-    expect: ["S_program", "J_clean", "S_ready", "L_endReady"],
+    expect: ["S_program", "R_clean", "S_ready", "L_endReady"],
     absent: ["S_notCleaned"],
   },
   {
@@ -168,7 +169,7 @@ const scenarios: Scenario[] = [
       await completeTask("LF_decide", byRoom("A1-201"), { willCollect: true });
       await completeTask("F_handOver", byBooking(id), { handedOver: true });
     },
-    expect: ["B_access", "B_route", "J_travel", "J_clean", "J_report", "F_answer", "F_handOver", "F_endReturned", "L_endReady"],
+    expect: ["B_access", "B_route", "R_travel", "R_clean", "R_report", "F_answer", "F_handOver", "F_endReturned", "L_endReady"],
     absent: ["C_manual", "F_lostFound"],
   },
   {
@@ -178,7 +179,7 @@ const scenarios: Scenario[] = [
       await completeTask("C_manual", byBooking(id), { cleaningDone: true, operatorNotes: "Cleaned with the trolley" });
     },
     expect: ["C_robotRoute", "C_toHuman", "C_manual", "B_uvOn", "B_finalMeasure", "S_warning", "S_ready", "L_endReady"],
-    absent: ["C_selectRobot", "J_clean"],
+    absent: ["C_fleet", "C_selectRobot", "R_clean"],
   },
   {
     id: "S10", title: "No robot available in the site -> human operator",
@@ -186,13 +187,13 @@ const scenarios: Scenario[] = [
       const id = await book(c, { roomId: "B1-001", inMin: 20, simulate: { noRobotAvailable: true } });
       await completeTask("C_manual", byBooking(id), { cleaningDone: true });
     },
-    expect: ["C_selectRobot", "C_robotAvailable", "C_toHuman", "C_manual", "S_ready", "L_endReady"],
-    absent: ["C_departure", "J_clean"],
+    expect: ["C_robotStatus", "C_selectRobot", "C_robotAvailable", "C_toHuman", "C_manual", "S_ready", "L_endReady"],
+    absent: ["C_departure", "R_clean"],
   },
   {
     id: "S11", title: "Corridor closed -> robot takes a longer route",
     run: async (c) => { await book(c, { roomId: "B1-101", inMin: 30, simulate: { corridorClosed: true } }); },
-    expect: ["B_route", "J_travel", "J_clean", "S_ready", "L_endReady"],
+    expect: ["B_route", "R_travel", "R_clean", "S_ready", "L_endReady"],
     absent: ["C_manual"],
   },
   {
@@ -204,7 +205,7 @@ const scenarios: Scenario[] = [
       await manage(c, "CANCEL");
     },
     expect: ["L_sendCancel", "L_endCancelled", "ES_release", "ES_started", "ES_sendCancel", "ES_end", "CE_recall", "CE_end", "BE_stop", "BE_end"],
-    absent: ["J_clean", "S_ready", "L_outcome"],
+    absent: ["C_sendJob", "R_travel", "S_ready", "L_outcome"],
   },
   {
     id: "S13", title: "Lecturer modifies the booking; new booking: object found, no answer within the deadline -> lost and found",
@@ -217,7 +218,7 @@ const scenarios: Scenario[] = [
       // The lecturer answers too late: the office is no longer waiting for the answer.
       await completeTask("LF_decide", byRoom("A1-001"), { willCollect: true });
     },
-    expect: ["L_sendCancel", "L_modify", "ES_release", "ES_end", "J_report", "F_timer", "F_lostFound", "F_endLost", "L_endReady"],
+    expect: ["L_sendCancel", "L_modify", "ES_release", "ES_end", "R_report", "F_timer", "F_lostFound", "F_endLost", "L_endReady"],
     absent: ["F_answer", "F_handOver"],
   },
   {
@@ -226,8 +227,8 @@ const scenarios: Scenario[] = [
       const id = await book(c, { roomId: "B1-001", inMin: 70, simulate: { robotFailure: true } });
       await completeTask("C_manual", byBooking(id), { cleaningDone: true });
     },
-    expect: ["J_travel", "C_failure", "C_failMerge", "C_recall", "C_toHuman", "C_manual", "S_ready", "L_endReady"],
-    absent: ["C_return", "C_timeout"],
+    expect: ["R_travel", "R_failure", "R_sendFailure", "R_endFailed", "C_jobOk", "C_failMerge", "C_recall", "C_toHuman", "C_manual", "S_ready", "L_endReady"],
+    absent: ["R_return", "R_sendReport", "C_timeout"],
   },
   {
     id: "S15", title: "Robot loses connection -> job timeout, recall, human operator",
@@ -236,8 +237,24 @@ const scenarios: Scenario[] = [
       await completeTask("C_manual", byBooking(id), { cleaningDone: true });
     },
     // J_travel is interrupted by the timeout, so it ends TERMINATED, not COMPLETED
-    expect: ["C_departure", "C_timeout", "C_failMerge", "C_recall", "C_manual", "S_ready", "L_endReady"],
-    absent: ["J_clean", "C_failure"],
+    expect: ["C_sendJob", "R_start", "C_timeout", "C_failMerge", "C_recall", "R_recallStart", "R_recallReturn", "R_recallEnd", "C_manual", "S_ready", "L_endReady"],
+    absent: ["R_clean", "R_failure", "C_jobOk"],
+  },
+  {
+    id: "S16", title: "Lecturer cancels while the robot is travelling -> robot job cancelled, robot back to base",
+    run: async (c) => {
+      const id = await book(c, { roomId: "B1-101", inMin: 90 });
+      await poll("robot on its way", async () => {
+        for (const k of await instancesWith("bookingId", id)) {
+          const r: any = await client.searchProcessInstances({ filter: { processInstanceKey: k, processDefinitionId: "Process_CleaningRobot", state: "ACTIVE" } } as any, NOW);
+          if (r.items?.length) return true;
+        }
+        return undefined;
+      });
+      await manage(c, "CANCEL");
+    },
+    expect: ["ES_sendCancel", "CE_recall", "R_start", "R_cancelStart", "R_cancelReturn", "R_cancelEnd", "BE_stop", "L_endCancelled"],
+    absent: ["R_sendReport", "S_ready", "L_outcome"],
   },
 ];
 
@@ -311,6 +328,7 @@ const selected = scenarios.filter((s) => !only.length || only.includes(s.id));
 registerPublishMessage();
 registerOfficeWorkers();
 registerCleaningWorkers();
+registerRobotWorkers();
 registerBuildingWorkers();
 await sleep(1000);
 console.log(`Running ${selected.length} scenario(s) in parallel...`);

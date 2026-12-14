@@ -4,18 +4,18 @@ The executable model (`camunda/smart_campus_executable.bpmn`, with `cleaning_pro
 
 ## How the tests were run
 
-`npm run scenarios` (in `workers/`) starts the job workers and 15 booking scenarios in parallel. The human participants (lecturer, office staff, cleaning operator) are played by the script, which completes their user tasks. When every process instance has ended, the script reads from Camunda the BPMN elements completed by each instance and compares them with the expected path.
+`npm run scenarios` (in `workers/`) starts the job workers and 16 booking scenarios in parallel. The human participants (lecturer, office staff, cleaning operator) are played by the script, which completes their user tasks. When every process instance has ended, the script reads from Camunda the BPMN elements completed by each instance and compares them with the expected path.
 
 The same scenarios can be reproduced by hand: start the workers with `npm run workers`, start a booking with `npm run start-booking -- --room <room> --in <minutes> --sim <flags>`, complete the user tasks in Tasklist and follow the instances in Operate.
 
 Simulation settings for the test run: 1 simulated minute = 0.5 s, alternative-room choice deadline 15 s, found-object answer deadline 20 s.
 
-## Results (2026-12-14): 15/15 passed, no incidents
+## Results (2026-12-14, model with separate Cleaning Robot pool and multi-instance activities): 16/16 passed, no incidents
 
 | # | Scenario | Path checked | Result |
 |---|----------|--------------|--------|
-| S01 | Room free; crowded previous lesson | standard program, robot cleans, CO2 high → UV on/off before the lesson, room READY | PASS |
-| S02 | Requested room busy | alternatives in the same site offered, lecturer chooses one; robot finds an object, lecturer will not collect it → lost and found | PASS |
+| S01 | Room free; crowded previous lesson | robot status checked for every robot of the site (multi-instance), best robot assigned, cleaning job sent to the Cleaning Robot pool, standard program, job report received; CO2 high → UV on/off before the lesson, room READY | PASS |
+| S02 | Requested room busy | candidate rooms of the same site checked in parallel (multi-instance), alternatives offered, lecturer chooses one; robot finds an object, lecturer will not collect it → lost and found | PASS |
 | S03 | Requested room busy | lecturer declines the alternatives → request withdrawn in both pools | PASS |
 | S04 | Requested room busy | lecturer does not answer → choice deadline timer → request withdrawn | PASS |
 | S05 | No room large enough in the site | booking rejected | PASS |
@@ -27,10 +27,11 @@ Simulation settings for the test run: 1 simulated minute = 0.5 s, alternative-ro
 | S11 | Corridor closed | longer route (route ALTERNATIVE), robot cleans | PASS |
 | S12 | Lecturer cancels while the robot waits to leave | slot released, preparation cancelled in the cleaning and building pools (event sub-processes) | PASS |
 | S13 | Lecturer modifies the booking; object found, no answer | old booking cancelled, new booking prepared; answer deadline timer → lost and found | PASS |
-| S14 | Robot breaks down while cleaning | ROBOT_FAILURE error boundary → robot recalled, maintenance requested → human operator | PASS |
-| S15 | Robot loses connection | job timeout timer → robot recalled → human operator | PASS |
+| S14 | Robot breaks down while cleaning | ROBOT_FAILURE error boundary in the robot → *Report failure* → fleet manager recalls the robot and requests maintenance → human operator | PASS |
+| S15 | Robot loses connection | timeout on the job report → *Recall robot* interrupts the robot instance (event sub-process *Recall*) → human operator | PASS |
+| S16 | Lecturer cancels while the robot is travelling | cancellation reaches the fleet manager, which cancels the robot job: the robot's *Job cancelled* event sub-process brings it back to the base | PASS |
 
-Every process instance of every scenario (lecturer, office, cleaning, building, found-object instances) reached an end event.
+Every process instance of every scenario (lecturer, office, cleaning service, cleaning robot, building, found-object instances) reached an end event.
 
 ## Not covered and observations
 
