@@ -1,0 +1,209 @@
+# Smart Campus: Classroom Booking with Robotic Cleaning and Air Treatment
+
+Business Process Management project, Master Degree in Computer Science, University of Camerino.
+Scenario 6: "Smart Services on a University Campus".
+Authors: Mattia Brizi, Cristina Di Girolamo.
+
+
+## 1. Overview
+
+A lecturer books a classroom on the university campus. A digital platform (the Room Booking
+Office system) checks availability, confirms the booking and then plans the preparation of the
+room: an autonomous robot cleans it and, if the air quality is poor, the building management
+system treats the air with UV recirculation. Everything must finish before the lecturer and the
+students arrive.
+
+The platform assigns the cleaning task to a robot or, when no robot can do it, to a human
+cleaning operator. The process adapts to:
+- the time available before the lesson (consecutive bookings leave less time);
+- robot unavailability (busy, low battery, failure during the job);
+- building access restrictions (closed buildings, out-of-order elevators, restricted areas);
+- changing requests (the lecturer cancels or modifies the booking).
+
+
+## 2. Participants (BPMN pools)
+
+| Pool | Kind | Role |
+|------|------|------|
+| Lecturer | Human | Requests, modifies or cancels a booking; chooses among alternative rooms; receives notifications. |
+| Room Booking Office | Software system (+ office staff) | Digital platform: manages the booking calendar, checks availability, computes the time window, plans and assigns the preparation tasks, notifies the participants. |
+| Cleaning Service | Robots + human operators | Robot fleet manager and autonomous cleaning robots. Contains a lane for human cleaning operators, used as fallback. |
+| Building Management | Software system + IoT | Air quality sensors, UV recirculation module, access control and status of buildings, floors and elevators. |
+
+Requirement R1 is satisfied: four independent organizational actors, with at least one human
+(lecturer, cleaning operator), one robot (cleaning robot) and software systems (booking
+platform, building management system).
+
+
+## 3. Main process (happy path)
+
+1. Booking request. The lecturer fills in a booking form: campus site, building, room, date,
+   start time, end time and expected number of attendees.
+2. Availability check. The booking platform receives the request and checks that the room is
+   free in that time slot.
+   - If the room is busy, the platform searches for alternative rooms in the same site with
+     enough capacity and proposes them to the lecturer. The lecturer either picks one (the
+     process continues with the new room) or rejects them (the request is closed and the
+     lecturer is notified).
+3. Booking confirmation. The booking is registered and the lecturer receives a confirmation.
+4. Time window computation. The platform computes the preparation window:
+       window = lessonStart - max(previousBookingEnd, now) - safetyMargin
+   where previousBookingEnd is the end of the lesson held right before in the same room (if
+   any) and safetyMargin is the time the room must already be ready before the lesson
+   (e.g. 10 minutes).
+5. Access and route check. The platform asks Building Management whether the robot can reach
+   the room: route from the robot base to the room, state of the building, doors and
+   elevators. The answer contains the travel time of the route that will actually be used.
+6. Cleaning program selection (exclusive gateway). The platform compares the window with the
+   time the robot needs (travel + cleaning):
+   - Standard program, if window >= travel + standardCleaningTime;
+   - Short program, if travel + shortCleaningTime <= window < travel + standardCleaningTime
+     (typical with consecutive bookings);
+   - No time for cleaning, if window < travel + shortCleaningTime: the room is marked as
+     "not cleaned" and the office and the lecturer are notified.
+7. Task assignment and scheduled start. The platform sends the cleaning order to the Cleaning
+   Service with the selected program and the latest departure time:
+       departureTime = lessonStart - safetyMargin - cleaningTime - travelTime
+   The fleet manager selects an available robot (free in that interval, enough battery,
+   based in the same site). The robot waits until the departure time (timer) and then leaves
+   its base, so that it finishes right before the lesson and not hours before (the room may
+   be used in between).
+8. Cleaning and air monitoring (in parallel).
+   - The robot travels to the room, cleans it with the selected program and reports the end of
+     the cleaning.
+   - During and after the cleaning, the Building Management sensors measure air quality
+     (CO2, PM2.5, VOC). If the values exceed the thresholds (e.g. after a crowded lesson),
+     the UV recirculation module is switched on, without opening the windows. Recirculation
+     lasts as long as the window allows and is stopped automatically at
+     lessonStart - safetyMargin, before people come in. If the air is still not good at that
+     time, a warning is sent to the office.
+9. Completion. When both cleaning and air treatment are finished, the robot goes back to its
+   base, the platform marks the room as "ready" and sends a "cleaning completed" message to
+   the lecturer and to the Room Booking Office.
+
+
+## 4. Flexibility requirements (R4)
+
+Each situation below changes the planned behaviour. For each one we give the trigger and how
+it is modelled.
+
+F1. Reduced time window (consecutive bookings)
+- Trigger: the room is booked right before the new lesson, or the request arrives shortly
+  before the lesson.
+- Model: data-based exclusive gateway on the computed window (standard / short / no
+  cleaning). This is variability planned at design time.
+
+F2. Robot unavailable before the start
+- Trigger: no robot in the site is free in the required interval or has enough battery.
+- Model: the fleet manager answers "no robot available"; the platform assigns the task to a
+  human cleaning operator through a user task in Tasklist. The operator confirms when the
+  room has been cleaned.
+
+F3. Robot failure during the job
+- Trigger: the robot reports a failure (stuck, obstacle, empty battery) while traveling or
+  cleaning.
+- Model: error boundary event on the cleaning activity. The robot is sent back to the base
+  (or flagged for maintenance) and the remaining work is reassigned to a human operator.
+  A timer boundary event covers the case in which the robot does not report anything within
+  the expected time (lost communication): the job is escalated the same way.
+
+F4. Building access restrictions
+- Trigger: the building is closed, an elevator is out of order, a corridor or area is
+  restricted (maintenance, events, safety reasons).
+- Model: the access check (step 5) returns one of three outcomes:
+  - route available: the robot uses the normal route;
+  - alternative route: the robot uses a longer route (e.g. another elevator or another
+    entrance). The travel time grows and may move the choice from the standard to the short
+    program;
+  - no robot route: the robot cannot reach the room (e.g. the only elevator is down and the
+    room is on an upper floor). The task goes to a human operator, who can use the stairs or
+    has the keys.
+  If the room itself becomes inaccessible, the booking cannot be honoured: the lecturer is
+  notified and alternative rooms are proposed (back to step 2).
+
+F5. Changing requests: cancellation or modification by the lecturer
+- Trigger: after the confirmation the lecturer cancels the booking or changes date, time or
+  room.
+- Model: message-triggered interrupting event subprocess in the Room Booking Office process.
+  - Cancellation: the slot is freed, a "cancel cleaning" message is sent to the Cleaning
+    Service and to Building Management; the robot (if already moving) goes back to the base
+    and any running recirculation is stopped.
+  - Modification: the current preparation is cancelled as above and the request is processed
+    again from the availability check with the new data.
+
+F6. Air quality still poor at the deadline
+- Trigger: recirculation was stopped at lessonStart - safetyMargin but the values are still
+  over the threshold.
+- Model: exclusive gateway after recirculation; a warning is sent to the office, which may
+  decide to open the windows or inform the lecturer.
+
+
+## 5. Spatial dimension (R4)
+
+Physical elements:
+- Campus sites (in Italian "poli"): groups of buildings. Each site has its own robot fleet and
+  a robot base (charging station). Robots do not move between sites.
+- Buildings, floors and rooms: each room has a site, a building, a floor, a position, an area
+  in square meters and a capacity.
+- Route graph: corridors, doors, elevators and ramps connecting the robot base to the rooms.
+  Each edge has a length and may be temporarily disabled by Building Management (access
+  restrictions).
+- Robot base: starting and ending point of every robot job.
+
+How they affect execution:
+- Travel time = route length / robot speed + time for each elevator ride and each door to
+  open (e.g. speed 0.5 m/s, 60 s per elevator ride). It is part of the time needed and
+  therefore affects both the program selection and the departure time.
+- Cleaning time depends on the room area and on the program (e.g. standard 1.5 min per 10 m2,
+  short 0.6 min per 10 m2).
+- Floors and elevators: a room on an upper floor can only be reached by the robot through an
+  elevator; if all usable elevators are out of order, the robot cannot reach it (F4).
+- Disabled edges force an alternative, longer route, or make the room unreachable for robots.
+- Room capacity and number of attendees of the previous lesson give the expected air quality
+  and hence the probability of UV recirculation.
+- Alternative rooms (step 2) are searched in the same site, so that the lecturer does not have
+  to move to another part of the campus.
+
+
+## 6. Messages between pools
+
+All messages are correlated by bookingId.
+
+| From | To | Message |
+|------|----|---------|
+| Lecturer | Room Booking Office | Booking request |
+| Room Booking Office | Lecturer | Alternative rooms proposal / rejection notice / booking confirmation |
+| Lecturer | Room Booking Office | Alternative room choice |
+| Lecturer | Room Booking Office | Cancellation or modification request |
+| Room Booking Office | Building Management | Route and access check request |
+| Building Management | Room Booking Office | Route check result (available / alternative / no robot route, travel time) |
+| Room Booking Office | Cleaning Service | Cleaning order (room, program, departure time, deadline) |
+| Cleaning Service | Room Booking Office | Robot assigned / no robot available / cleaning completed / robot failure |
+| Room Booking Office | Building Management | Start air monitoring (room, deadline) |
+| Building Management | Room Booking Office | Air treatment completed / air quality warning |
+| Room Booking Office | Cleaning Service, Building Management | Cancel preparation |
+| Room Booking Office | Lecturer | Cleaning completed, room ready / room not cleaned |
+
+
+## 7. Implementation notes (R3)
+
+- Platform: Camunda 8 (c8run, local), Desktop Modeler, Camunda Forms, Tasklist, Operate.
+- Each pool is an executable process. Message flows are implemented with send/service tasks
+  whose job workers publish Zeebe messages (name + correlation key bookingId) caught by
+  receive tasks, message catch events or message start events in the other processes.
+- Human tasks (lecturer choice, cleaning operator) are user tasks with Camunda Forms.
+- Robots, sensors, UV module, access control and route computation are simulated with job
+  workers written in TypeScript (@camunda8/orchestration-cluster-api), using a small campus
+  model (sites, buildings, rooms, route graph) and random or configurable values to trigger
+  the flexibility cases.
+- Time computations and the program selection use FEEL (script tasks and gateway conditions);
+  waiting for the departure time and the recirculation deadline uses timer events.
+
+
+## 8. Verification (R2)
+
+An initial model and a "checked" model will be produced. The models will be analysed with the
+S3 verifier (http://pros.unicam.it:8080/S3/modeler/) for safeness and soundness (option to
+complete, proper completion, no dead activities), and checked for data flow correctness
+(missing data, unnecessary data, lost updates) and modelling guidelines. The anomalies found
+in the initial version and their fixes will be documented.
