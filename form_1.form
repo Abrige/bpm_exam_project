@@ -1,0 +1,113 @@
+{
+  "components": [
+    {
+      "label": "Email Content",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_1psvc16",
+        "columns": null
+      },
+      "id": "Field_0b6hct3",
+      "key": "contenutoEmail",
+      "description": "The content of the email"
+    },
+    {
+      "label": "Building",
+      "values": [
+        {
+          "label": "Lodovici A",
+          "value": "Lodovici A"
+        },
+        {
+          "label": "Lodovici B",
+          "value": "Lodovici B"
+        }
+      ],
+      "type": "radio",
+      "layout": {
+        "row": "Row_0ln2bxg",
+        "columns": null
+      },
+      "id": "Field_10qr4pe",
+      "key": "edificio",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Class Select",
+      "values": [
+        {
+          "label": "Class 01",
+          "value": "Class 01"
+        },
+        {
+          "label": "Class 02",
+          "value": "Class 02"
+        },
+        {
+          "label": "Class 03",
+          "value": "Class 03"
+        }
+      ],
+      "type": "radio",
+      "layout": {
+        "row": "Row_0ln2bxg",
+        "columns": null
+      },
+      "id": "Field_0yt6srk",
+      "key": "aula",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "subtype": "datetime",
+      "dateLabel": "Date",
+      "type": "datetime",
+      "layout": {
+        "row": "Row_0ti9oua",
+        "columns": null
+      },
+      "id": "Field_0mjny4e",
+      "key": "dataLezione",
+      "description": "when the class is needed",
+      "timeLabel": "Time",
+      "timeSerializingFormat": "utc_offset",
+      "timeInterval": 15,
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Requests",
+      "type": "textarea",
+      "layout": {
+        "row": "Row_1v3l40z",
+        "columns": null
+      },
+      "id": "Field_13wkf1t",
+      "key": "richieste",
+      "description": "Additional requests from the professors"
+    },
+    {
+      "label": "Button",
+      "action": "submit",
+      "type": "button",
+      "layout": {
+        "row": "Row_1bqsiev",
+        "columns": null
+      },
+      "id": "Field_0hqvtqw"
+    }
+  ],
+  "type": "default",
+  "id": "Book_class_form",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.52.0"
+  },
+  "schemaVersion": 19
+}

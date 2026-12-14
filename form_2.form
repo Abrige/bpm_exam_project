@@ -1,0 +1,35 @@
+{
+  "components": [
+    {
+      "label": "The cleaning went well",
+      "type": "checkbox",
+      "layout": {
+        "row": "Row_clean1",
+        "columns": null
+      },
+      "id": "Field_puliziaOk",
+      "key": "puliziaOk",
+      "defaultValue": false,
+      "description": "Tick if the robot cleaned the class correctly"
+    },
+    {
+      "label": "Submit",
+      "action": "submit",
+      "type": "button",
+      "layout": {
+        "row": "Row_clean2",
+        "columns": null
+      },
+      "id": "Field_cleanSubmit"
+    }
+  ],
+  "type": "default",
+  "id": "Cleaning_result_form",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.52.0"
+  },
+  "schemaVersion": 19
+}

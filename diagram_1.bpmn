@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_1lsz5e6" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.52.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
+  <bpmn:process id="Process_05x8bro" isExecutable="true">
+    <bpmn:startEvent id="Event_1e7mxr9" name="online system of booking is opened">
+      <bpmn:outgoing>Flow_0ltv4ln</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="Flow_0ltv4ln" sourceRef="Event_1e7mxr9" targetRef="Activity_0s0q0zh" />
+    <bpmn:userTask id="Activity_0s0q0zh" name="form is compiled">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+        <zeebe:formDefinition formId="Book_class_form" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_0ltv4ln</bpmn:incoming>
+      <bpmn:outgoing>Flow_0pmey9o</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="Flow_0pmey9o" sourceRef="Activity_0s0q0zh" targetRef="Activity_010dfjp" />
+    <bpmn:task id="Activity_010dfjp" name="the reservation of the class is done">
+      <bpmn:incoming>Flow_0pmey9o</bpmn:incoming>
+      <bpmn:outgoing>Flow_0lnsf30</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:sequenceFlow id="Flow_0lnsf30" sourceRef="Activity_010dfjp" targetRef="Gateway_083rxqs" />
+    <bpmn:eventBasedGateway id="Gateway_083rxqs">
+      <bpmn:incoming>Flow_0lnsf30</bpmn:incoming>
+      <bpmn:outgoing>Flow_1d1euts</bpmn:outgoing>
+      <bpmn:outgoing>Flow_ToCancel</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:sequenceFlow id="Flow_1d1euts" sourceRef="Gateway_083rxqs" targetRef="Event_1tmkx31" />
+    <bpmn:intermediateCatchEvent id="Event_1tmkx31" name="30 min before the lesson">
+      <bpmn:incoming>Flow_1d1euts</bpmn:incoming>
+      <bpmn:outgoing>Flow_1yh8qo4</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerEventDefinition_Clean">
+        <bpmn:timeDate xsi:type="bpmn:tFormalExpression">=date and time(substring(dataLezione, 1, 16) + ":00" + substring(dataLezione, 17)) - duration("PT30M")</bpmn:timeDate>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sequenceFlow id="Flow_ToCancel" sourceRef="Gateway_083rxqs" targetRef="Event_Cancelled" />
+    <bpmn:intermediateCatchEvent id="Event_Cancelled" name="booking cancelled">
+      <bpmn:incoming>Flow_ToCancel</bpmn:incoming>
+      <bpmn:outgoing>Flow_CancelToEnd</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_Cancel" messageRef="Message_Cancelled" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sequenceFlow id="Flow_CancelToEnd" sourceRef="Event_Cancelled" targetRef="End_ReservationCancelled" />
+    <bpmn:endEvent id="End_ReservationCancelled" name="reservation cancelled">
+      <bpmn:incoming>Flow_CancelToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1yh8qo4" sourceRef="Event_1tmkx31" targetRef="Activity_1tg2xd6" />
+    <bpmn:userTask id="Activity_1tg2xd6" name="start robot clean">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+        <zeebe:formDefinition formId="Cleaning_result_form" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_1yh8qo4</bpmn:incoming>
+      <bpmn:outgoing>Flow_1fev05m</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="Flow_1fev05m" sourceRef="Activity_1tg2xd6" targetRef="Gateway_1mxot7v" />
+    <bpmn:exclusiveGateway id="Gateway_1mxot7v" name="How the cleaning went" default="Flow_1e06mek">
+      <bpmn:incoming>Flow_1fev05m</bpmn:incoming>
+      <bpmn:outgoing>Flow_0xvkare</bpmn:outgoing>
+      <bpmn:outgoing>Flow_1e06mek</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="Flow_0xvkare" name="All Good" sourceRef="Gateway_1mxot7v" targetRef="Activity_1ggnozn">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=puliziaOk = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_1e06mek" name="No good" sourceRef="Gateway_1mxot7v" targetRef="Activity_1czef5m" />
+    <bpmn:task id="Activity_1ggnozn" name="opens the class to the students">
+      <bpmn:incoming>Flow_0xvkare</bpmn:incoming>
+      <bpmn:outgoing>Flow_OpenToEnd</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:sequenceFlow id="Flow_OpenToEnd" sourceRef="Activity_1ggnozn" targetRef="End_ClassOpened" />
+    <bpmn:endEvent id="End_ClassOpened" name="class opened">
+      <bpmn:incoming>Flow_OpenToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Activity_1czef5m" name="request human intervent">
+      <bpmn:incoming>Flow_1e06mek</bpmn:incoming>
+      <bpmn:outgoing>Flow_HumanToEnd</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:sequenceFlow id="Flow_HumanToEnd" sourceRef="Activity_1czef5m" targetRef="End_HumanRequested" />
+    <bpmn:endEvent id="End_HumanRequested" name="human intervention requested">
+      <bpmn:incoming>Flow_HumanToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:textAnnotation id="TextAnnotation_0mehjyf">
+      <bpmn:text>30m prima della due date-time</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Association_1hq9hre" associationDirection="None" sourceRef="Event_1tmkx31" targetRef="TextAnnotation_0mehjyf" />
+  </bpmn:process>
+  <bpmn:message id="Message_Cancelled" name="prenotazioneAnnullata">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=edificio + &quot; - &quot; + aula + &quot; - &quot; + dataLezione" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_05x8bro">
+      <bpmndi:BPMNShape id="Event_1e7mxr9_di" bpmnElement="Event_1e7mxr9">
+        <dc:Bounds x="182" y="312" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="156" y="355" width="90" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_08kjw6w_di" bpmnElement="Activity_0s0q0zh">
+        <dc:Bounds x="270" y="290" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_010dfjp_di" bpmnElement="Activity_010dfjp">
+        <dc:Bounds x="430" y="290" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_083rxqs_di" bpmnElement="Gateway_083rxqs">
+        <dc:Bounds x="595" y="305" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_1tmkx31_di" bpmnElement="Event_1tmkx31">
+        <dc:Bounds x="712" y="232" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="688" y="275" width="84" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_Cancelled_di" bpmnElement="Event_Cancelled">
+        <dc:Bounds x="712" y="392" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="686" y="435" width="88" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_ReservationCancelled_di" bpmnElement="End_ReservationCancelled">
+        <dc:Bounds x="852" y="392" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="828" y="435" width="84" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1vtm7sd_di" bpmnElement="Activity_1tg2xd6">
+        <dc:Bounds x="820" y="210" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1mxot7v_di" bpmnElement="Gateway_1mxot7v" isMarkerVisible="true">
+        <dc:Bounds x="995" y="225" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1058" y="240" width="85" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1ggnozn_di" bpmnElement="Activity_1ggnozn">
+        <dc:Bounds x="1110" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_ClassOpened_di" bpmnElement="End_ClassOpened">
+        <dc:Bounds x="1272" y="102" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1258" y="145" width="64" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1czef5m_di" bpmnElement="Activity_1czef5m">
+        <dc:Bounds x="1110" y="310" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_HumanRequested_di" bpmnElement="End_HumanRequested">
+        <dc:Bounds x="1272" y="332" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1248" y="375" width="84" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TextAnnotation_0mehjyf_di" bpmnElement="TextAnnotation_0mehjyf">
+        <dc:Bounds x="750" y="140" width="103" height="43" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Association_1hq9hre_di" bpmnElement="Association_1hq9hre">
+        <di:waypoint x="741" y="236" />
+        <di:waypoint x="782" y="183" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0ltv4ln_di" bpmnElement="Flow_0ltv4ln">
+        <di:waypoint x="218" y="330" />
+        <di:waypoint x="270" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0pmey9o_di" bpmnElement="Flow_0pmey9o">
+        <di:waypoint x="370" y="330" />
+        <di:waypoint x="430" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0lnsf30_di" bpmnElement="Flow_0lnsf30">
+        <di:waypoint x="530" y="330" />
+        <di:waypoint x="595" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1d1euts_di" bpmnElement="Flow_1d1euts">
+        <di:waypoint x="620" y="305" />
+        <di:waypoint x="620" y="250" />
+        <di:waypoint x="712" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToCancel_di" bpmnElement="Flow_ToCancel">
+        <di:waypoint x="620" y="355" />
+        <di:waypoint x="620" y="410" />
+        <di:waypoint x="712" y="410" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CancelToEnd_di" bpmnElement="Flow_CancelToEnd">
+        <di:waypoint x="748" y="410" />
+        <di:waypoint x="852" y="410" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1yh8qo4_di" bpmnElement="Flow_1yh8qo4">
+        <di:waypoint x="748" y="250" />
+        <di:waypoint x="820" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1fev05m_di" bpmnElement="Flow_1fev05m">
+        <di:waypoint x="920" y="250" />
+        <di:waypoint x="995" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0xvkare_di" bpmnElement="Flow_0xvkare">
+        <di:waypoint x="1020" y="225" />
+        <di:waypoint x="1020" y="120" />
+        <di:waypoint x="1110" y="120" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1038" y="132" width="43" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1e06mek_di" bpmnElement="Flow_1e06mek">
+        <di:waypoint x="1020" y="275" />
+        <di:waypoint x="1020" y="350" />
+        <di:waypoint x="1110" y="350" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1039" y="322" width="42" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_OpenToEnd_di" bpmnElement="Flow_OpenToEnd">
+        <di:waypoint x="1210" y="120" />
+        <di:waypoint x="1272" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_HumanToEnd_di" bpmnElement="Flow_HumanToEnd">
+        <di:waypoint x="1210" y="350" />
+        <di:waypoint x="1272" y="350" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
